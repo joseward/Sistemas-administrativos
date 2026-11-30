@@ -216,12 +216,17 @@ export function TemplateCreatorModal({ isOpen, onClose, onSave, initialData }: T
             onChange={(e) => setTurno(e.target.value)}
             options={[
               { value: '', label: 'Seleccionar...' },
+              { value: 'MATUTINO', label: 'MATUTINO' },
+              { value: 'SABAT. VESPERTI', label: 'SABAT. VESPERTI' },
+              { value: 'VESPERTINO', label: 'VESPERTINO' },
+              { value: 'NOCTURNO', label: 'NOCTURNO' },
+              { value: 'SABAT. MATUTINO', label: 'SABAT. MATUTINO' },
+              { value: 'DOMINGO MAT', label: 'DOMINGO MAT' },
+              { value: 'VIERNES-NOCHES', label: 'VIERNES-NOCHES' },
+              { value: 'VIRTUAL', label: 'VIRTUAL' },
               { value: 'Matutino', label: 'Matutino' },
               { value: 'Vespertino', label: 'Vespertino' },
-              { value: 'Nocturno', label: 'Nocturno' },
               { value: 'Sabatino', label: 'Sabatino' },
-              { value: 'Dominical', label: 'Dominical' },
-              { value: 'En Línea', label: 'En Línea' }
             ]}
           />
         </div>

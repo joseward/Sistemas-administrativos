@@ -21,11 +21,14 @@ import {
   Check,
   Building2,
   GraduationCap,
-  FileSpreadsheet
+  FileSpreadsheet,
+  Columns,
+  LayoutList,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { DAYS_OF_WEEK } from '@/lib/mockData';
+import { AcademicManagerGroupPanel } from '@/components/grupos/AcademicManagerGroupPanel';
 
 interface AssignmentMatrixTableProps {
   templates: any[];
@@ -49,6 +52,7 @@ interface AssignmentMatrixTableProps {
     academicYear: string;
   }) => Promise<boolean>;
   onUnassign: (assignment: any) => Promise<boolean>;
+  onRefreshData?: () => void;
 }
 
 export function AssignmentMatrixTable({
@@ -61,9 +65,16 @@ export function AssignmentMatrixTable({
   academicYear = '2026-2027',
   onAssign,
   onUnassign,
+  onRefreshData,
 }: AssignmentMatrixTableProps) {
   const searchParams = useSearchParams();
   const statusQuery = searchParams.get('status');
+
+  // Modo de visualización dentro de Horarios:
+  // 'academic' = Diseño Academic Manager (Fotos 2, 3 y 4)
+  // 'sabana' = Sábana rápida tipo hoja de cálculo
+  const [layoutMode, setLayoutMode] = useState<'academic' | 'sabana'>('academic');
+  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
 
   // Filtros rápidos
   const [searchTerm, setSearchTerm] = useState('');
@@ -235,6 +246,85 @@ export function AssignmentMatrixTable({
 
     return Array.from(map.entries());
   }, [filteredItems]);
+
+  // Agrupar por Grupo completo para la vista estilo Academic Manager (Fotos 2, 3 y 4)
+  const academicManagerGroups = useMemo(() => {
+    const map = new Map<string, any>();
+
+    groups.forEach((group: any) => {
+      const careerName = group.career?.name || group.carrera || 'Sin Carrera';
+      if (selectedCareer !== 'all' && careerName !== selectedCareer) return;
+
+      map.set(group.id, {
+        groupId: group.id,
+        group,
+        careerName,
+        cuatriLabel: `${group.cuatrimestre || 1}° Grado`,
+        modules: {
+          1: { template: null as any, assignments: [] as any[] },
+          2: { template: null as any, assignments: [] as any[] },
+        },
+      });
+    });
+
+    templates.forEach((tpl: any) => {
+      const gData = map.get(tpl.groupId);
+      if (!gData) return;
+      const mod = tpl.modulo === 2 ? 2 : 1;
+      const modEntry = gData.modules[mod];
+      if (
+        !modEntry.template ||
+        (tpl.subjectIds?.length || 0) > (modEntry.template.subjectIds?.length || 0)
+      ) {
+        modEntry.template = tpl;
+      }
+    });
+
+    map.forEach(gData => {
+      ([1, 2] as const).forEach(modNum => {
+        const modEntry = gData.modules[modNum];
+        if (!modEntry.template) return;
+        const tpl = modEntry.template;
+        (tpl.subjectIds || []).forEach((subjectId: string) => {
+          const existing = assignments.find(
+            (a: any) =>
+              a.groupId === tpl.groupId &&
+              a.modulo === tpl.modulo &&
+              a.subjectId === subjectId
+          );
+          if (existing) {
+            modEntry.assignments.push(existing);
+          } else {
+            modEntry.assignments.push({
+              id: `unassigned-${tpl.id}-${subjectId}`,
+              subjectId,
+              teacherId: null,
+              groupId: tpl.groupId,
+              modulo: tpl.modulo,
+              cuatrimestre: gData.group.cuatrimestre || 1,
+              academicYear: gData.group.academicYear || academicYear,
+              classroom: tpl.classroom,
+              scheduleDay: -1,
+              startTime: tpl.startTime || '08:00',
+              endTime: tpl.endTime || '09:30',
+            });
+          }
+        });
+      });
+    });
+
+    return Array.from(map.values()).filter(
+      g => g.modules[1].template !== null || g.modules[2].template !== null
+    );
+  }, [groups, templates, assignments, selectedCareer, academicYear]);
+
+  const activeAcademicGroup = useMemo(() => {
+    if (selectedGroupId) {
+      const found = academicManagerGroups.find(g => g.groupId === selectedGroupId);
+      if (found) return found;
+    }
+    return academicManagerGroups[0] || null;
+  }, [selectedGroupId, academicManagerGroups]);
 
   // Estadísticas rápidas
   const totalSlots = matrixItems.length;
@@ -441,6 +531,33 @@ export function AssignmentMatrixTable({
               </div>
             </div>
 
+            <div className="flex items-center bg-gray-100 p-1 rounded-xl">
+              <button
+                type="button"
+                onClick={() => setLayoutMode('academic')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  layoutMode === 'academic'
+                    ? 'bg-[#007bff] text-white shadow-xs'
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                <Columns className="w-3.5 h-3.5" />
+                Vista por Grupo (Academic)
+              </button>
+              <button
+                type="button"
+                onClick={() => setLayoutMode('sabana')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  layoutMode === 'sabana'
+                    ? 'bg-[#061266] text-white shadow-xs'
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                <LayoutList className="w-3.5 h-3.5" />
+                Sábana General
+              </button>
+            </div>
+
             <button
               onClick={handleExportExcel}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-colors cursor-pointer"
@@ -536,8 +653,123 @@ export function AssignmentMatrixTable({
         </div>
       </div>
 
-      {/* ================= TABLA TIPO EXCEL INTELIGENTE ================= */}
-      {groupedRows.length === 0 ? (
+      {/* ================= VISTA 1: DISEÑO ACADEMIC MANAGER (FOTOS 2, 3 Y 4) ================= */}
+      {layoutMode === 'academic' ? (
+        <div className="bg-white rounded-xl shadow-xs border border-gray-200 p-5">
+          {academicManagerGroups.length === 0 ? (
+            <div className="p-12 text-center border border-dashed border-gray-300 rounded-xl">
+              <BookOpen className="w-10 h-10 mx-auto text-gray-300 mb-2" />
+              <p className="text-sm font-semibold text-gray-600">
+                No hay grupos con materias configuradas para esta selección.
+              </p>
+              <Link
+                href="/grupos"
+                className="inline-block mt-3 px-4 py-2 rounded bg-[#007bff] text-white text-xs font-bold"
+              >
+                Ir a Configuración de Grupos
+              </Link>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              {/* Columna Izquierda: Lista de Grupos estilo Academic Manager (Foto 4) */}
+              <div className="lg:col-span-3">
+                <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-gray-200">
+                  <span className="text-xs font-semibold text-[#3b82f6]">
+                    Grupos ({academicManagerGroups.length})
+                  </span>
+                  <Link
+                    href="/grupos"
+                    className="text-xs font-semibold text-[#e67e22] hover:underline"
+                  >
+                    + Agregar
+                  </Link>
+                </div>
+
+                <div className="space-y-2 max-h-[600px] overflow-y-auto pr-1">
+                  {academicManagerGroups.map(g => {
+                    const isSelected = activeAcademicGroup?.groupId === g.groupId;
+                    const tpl = g.modules[1].template || g.modules[2].template;
+                    const turnoLabel = (
+                      tpl?.turno ||
+                      g.group.modality ||
+                      'MATUTINO'
+                    ).toUpperCase();
+                    let minCap = 1;
+                    let maxCap = g.group.totalStudents || 50;
+                    if (g.group.section && g.group.section.includes('-')) {
+                      const [minStr, maxStr] = g.group.section.split('-');
+                      if (!isNaN(Number(minStr))) minCap = Number(minStr);
+                      if (!isNaN(Number(maxStr))) maxCap = Number(maxStr);
+                    }
+
+                    return (
+                      <div
+                        key={g.groupId}
+                        onClick={() => setSelectedGroupId(g.groupId)}
+                        className={`p-3 rounded border transition-all cursor-pointer select-none ${
+                          isSelected
+                            ? 'bg-[#f0d5c8] border-[#d97742] shadow-2xs'
+                            : 'bg-gray-50/90 hover:bg-gray-100/90 border-gray-200'
+                        }`}
+                      >
+                        <div className="text-xs font-extrabold text-[#1e6bb8] uppercase tracking-tight">
+                          Turno: {turnoLabel}
+                        </div>
+                        <div
+                          className={`text-xs mt-1 flex items-center justify-between ${
+                            isSelected
+                              ? 'font-extrabold text-gray-900'
+                              : 'font-semibold text-[#c07a58]'
+                          }`}
+                        >
+                          <span>{g.group.name}</span>
+                          <span className="text-[10px] font-bold text-gray-500">
+                            {g.group.cuatrimestre || 1}° Grado
+                          </span>
+                        </div>
+                        <div className="text-[11px] font-bold text-gray-700 mt-1.5 leading-snug">
+                          Cap. Mín: {minCap} · Alu. Ins: 0 · Cap. Máx: {maxCap}
+                        </div>
+                        <div className="text-[10px] text-gray-600 mt-0.5 truncate">
+                          {g.careerName}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Columna Derecha: Panel Academic Manager (Tutor + Materias sin asignar [Asignar] + Materias asignadas [Opciones]) */}
+              <div className="lg:col-span-9">
+                {activeAcademicGroup && (
+                  <AcademicManagerGroupPanel
+                    key={activeAcademicGroup.groupId}
+                    groupData={activeAcademicGroup}
+                    teachers={teachers}
+                    subjects={subjects}
+                    classrooms={[
+                      { name: 'AULA 01' },
+                      { name: 'A1' },
+                      { name: 'A2' },
+                      { name: 'B1' },
+                      { name: 'B2' },
+                      { name: 'C1' },
+                      { name: 'C4' },
+                      { name: 'C8' },
+                    ]}
+                    teacherAvailability={teacherAvailability}
+                    allAssignments={assignments}
+                    onRefresh={() => {
+                      if (onRefreshData) onRefreshData();
+                    }}
+                  />
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      ) : groupedRows.length === 0 ? (
+        /* ================= VISTA 2: TABLA TIPO EXCEL INTELIGENTE ================= */
         <div className="bg-white rounded-2xl p-12 text-center border border-dashed border-gray-300">
           <BookOpen className="w-12 h-12 mx-auto text-gray-300 mb-3" />
           <h3 className="text-lg font-bold text-gray-700">No se encontraron materias</h3>

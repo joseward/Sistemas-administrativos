@@ -87,6 +87,32 @@ function HorariosContent() {
     return Array.from(map.entries());
   }, [subjects]);
 
+  const reloadScheduleData = () => {
+    Promise.all([
+      fetch('/api/assignments').then(res => res.json()),
+      fetch('/api/availability').then(res => res.json()),
+      fetch('/api/subjects').then(res => res.json()),
+      fetch('/api/templates').then(res => res.json()),
+      fetch('/api/groups').then(res => res.json())
+    ])
+    .then(([assignmentsRes, availabilityRes, subjectsData, templatesRes, groupsData]) => {
+      if (Array.isArray(subjectsData)) setSubjects(subjectsData);
+      if (templatesRes && !templatesRes.error) setDbTemplates(templatesRes.data || templatesRes || []);
+      if (Array.isArray(groupsData)) setGroups(groupsData);
+      
+      let loaded: any[] = [];
+      if (assignmentsRes.success) {
+        loaded.push(...assignmentsRes.data);
+      }
+      setAssignments(loaded);
+
+      if (availabilityRes.success) {
+        setTeacherAvailability(availabilityRes.data);
+      }
+    })
+    .catch(err => console.error("Error fetching schedule data", err));
+  };
+
   const getSubjectById = (id: string) => subjects.find(s => s.id === id);
 
   const groupedGroups = useMemo(() => {
@@ -819,6 +845,7 @@ function HorariosContent() {
             academicYear="2026-2027"
             onAssign={handleMatrixAssign}
             onUnassign={handleMatrixUnassign}
+            onRefreshData={reloadScheduleData}
           />
         )}
 
