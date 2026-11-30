@@ -19,10 +19,6 @@ import {
   ChevronLeft,
   ArrowRight,
   Clock,
-  FileText,
-  Bell,
-  Download,
-  CheckCircle2,
   AlertCircle,
   Lightbulb,
   HelpCircle,
@@ -32,7 +28,7 @@ import {
   UserCheck,
   LogIn,
   Upload,
-  LayoutList,
+  Lock,
 } from 'lucide-react';
 
 interface ManualStep {
@@ -72,7 +68,7 @@ const ADMIN_MODULES: AdminModuleManual[] = [
     accentColor: 'text-[#061266]',
     bgSoft: 'bg-blue-50',
     whatIsItFor:
-      'Es la pantalla de inicio del Administrador. Te muestra de un vistazo qué porcentaje de las clases ya tienen maestro asignado y cuatro alertas clave (semáforo) para saber qué requiere tu atención inmediata.',
+      'Es la pantalla de inicio del Administrador. Muestra de un vistazo qué porcentaje de las clases ya tienen maestro asignado y cuatro alertas clave (semáforo) para saber qué requiere tu atención inmediata.',
     steps: [
       {
         title: 'Revisa la Barra de Progreso del Ciclo Escolar',
@@ -85,16 +81,16 @@ const ADMIN_MODULES: AdminModuleManual[] = [
           'Cada tarjeta de color te indica una tarea: Roja (Materias sin maestro), Amarilla (Maestros que no han subido su disponibilidad), Naranja (Expedientes de documentos incompletos) y Verde (Plantillas completadas al 100%).',
       },
       {
-        title: 'Navega rápido entre departamentos',
+        title: 'Navega rápido con la Barra Superior de Departamentos',
         description:
-          'Una vez que entres a cualquier departamento, aparecerá arriba una barra de acceso rápido numerada (1. Maestros → 7. Asistencia) para cambiar de módulo sin regresar al menú.',
+          'En cuanto entras a cualquier departamento, aparece arriba la barra azul numerada (1. Maestros → 7. Asistencia) para cambiar de sección en 1 clic sin regresar al inicio.',
       },
     ],
     buttons: [
       {
         label: 'Asignar materias pendientes',
         colorClass: 'bg-[#061266] text-white',
-        meaning: 'Abre la Matriz de Horarios filtrando únicamente las clases que aún no tienen docente.',
+        meaning: 'Abre directamente la sección de Horarios filtrando únicamente las clases que aún no tienen docente.',
       },
       {
         label: 'Enviar recordatorios →',
@@ -106,295 +102,335 @@ const ADMIN_MODULES: AdminModuleManual[] = [
       'Al iniciar cada cuatrimestre, tu meta es llevar la tarjeta roja ("Materias sin asignar") y la tarjeta amarilla ("Sin disponibilidad") a cero.',
   },
   {
-    id: 'grupos',
-    number: '02',
-    title: 'Departamento de Grupos y Plantillas',
-    subtitle: 'El primer paso al iniciar un ciclo escolar o cuatrimestre',
-    href: '/grupos',
-    icon: GraduationCap,
-    accentColor: 'text-indigo-700',
-    bgSoft: 'bg-indigo-50',
-    whatIsItFor:
-      'Aquí defines qué grupos existen en la universidad (ej. LAET1, I.I2, CYF1), a qué carrera, cuatrimestre, módulo, turno y aula pertenecen, y qué materias lleva cada grupo.',
-    steps: [
-      {
-        title: 'Filtra por Nivel Académico, Carrera o Cuatrimestre',
-        description:
-          'Usa las pestañas superiores para ver todas las licenciaturas o enfocarte en una carrera específica, y filtra por Módulo 1 o Módulo 2.',
-      },
-      {
-        title: 'Crea una nueva Plantilla de Grupo',
-        description:
-          'Haz clic en "+ Crear Plantilla de Grupo", selecciona la Carrera, el Cuatrimestre, el Módulo (1 o 2), el Turno (Matutino, Vespertino, Sabatino), el Aula base y marca las materias que cursará ese grupo.',
-      },
-      {
-        title: 'Promoción Masiva al cambiar de Cuatrimestre',
-        description:
-          'Cuando termina un cuatrimestre, no necesitas recrear los grupos desde cero: haz clic en "Promover Todos (+1 Cuatri)" y el sistema avanzará todos los grupos al siguiente grado con sus nuevas materias del plan de estudios.',
-      },
-    ],
-    buttons: [
-      {
-        label: '+ Crear Plantilla de Grupo',
-        colorClass: 'bg-purple-600 text-white',
-        meaning: 'Abre la ventana para dar de alta un nuevo grupo con sus materias y horario base.',
-      },
-      {
-        label: 'Promover Todos (+1 Cuatri)',
-        colorClass: 'bg-amber-500 text-white',
-        meaning: 'Avanza automáticamente todos los grupos actuales al siguiente cuatrimestre.',
-      },
-    ],
-    proTip:
-      'Siempre crea primero las Plantillas de Grupos antes de ir a Horarios, ya que las materias que agregues aquí son las que aparecerán listas para asignarles maestro.',
-  },
-  {
     id: 'maestros',
-    number: '03',
-    title: 'Departamento de Maestros y Disponibilidad',
-    subtitle: 'Registro de docentes, consulta de horas libres y avisos por WhatsApp',
+    number: '02',
+    title: '1. Maestros (Padrón y Disponibilidad Sincronizada)',
+    subtitle: 'Alta de docentes, consulta de bloques disponibles y recordatorios por WhatsApp',
     href: '/maestros',
     icon: Users,
     accentColor: 'text-blue-700',
     bgSoft: 'bg-blue-50',
     whatIsItFor:
-      'Permite dar de alta a los profesores, verificar quiénes ya enviaron su horario disponible desde su Portal Docente y enviarles recordatorios personalizados por WhatsApp en un solo clic.',
+      'Permite dar de alta a los profesores (creando automáticamente su cuenta de acceso para el Portal Docente), ver directamente en la tabla qué días y horas enviaron como disponibles y mandarles recordatorios por WhatsApp.',
     steps: [
       {
-        title: 'Registra a tus docentes con su correo real',
+        title: 'Registra al Docente una sola vez',
         description:
-          'Haz clic en "+ Agregar Maestro" y llena su nombre, correo electrónico y teléfono. Importante: el correo que pongas aquí debe ser exactamente el mismo con el que el maestro iniciará sesión en su Portal Docente.',
+          'Haz clic en "+ Nuevo Maestro" y captura su nombre, correo y teléfono. El sistema crea automáticamente su cuenta de usuario con rol Docente (contraseña inicial: docente123) sincronizada con la sección de Accesos.',
       },
       {
-        title: 'Consulta su Disponibilidad Semanal',
+        title: 'Revisa los Bloques de Disponibilidad en la Tabla',
         description:
-          'En la tarjeta de cada maestro verás si ya tiene bloques registrados. Haz clic en el botón del reloj para ver su cuadrícula de Lunes a Domingo con sus horas libres en color verde.',
+          'En la columna "Disponibilidad", cuando un maestro envía su horario desde su Portal Docente, verás la insignia verde "Enviada (X)" y debajo las etiquetas exactas con sus días y horas libres (ej. Mar 08:00-13:00, Sáb 08:00-14:00).',
       },
       {
-        title: 'Envía Recordatorios por WhatsApp (Editable)',
+        title: 'Envía Recordatorios Editables por WhatsApp',
         description:
-          'Si un maestro no ha subido su disponibilidad o documentos, haz clic en el icono verde de campana/mensaje. Se abrirá una ventana donde podrás revisar o personalizar el texto antes de abrir WhatsApp.',
+          'Si un maestro aparece como "Pendiente", haz clic en el botón verde "Recordar". Podrás revisar o personalizar el mensaje (e incluso guardar una nueva plantilla predeterminada) antes de abrir WhatsApp.',
       },
     ],
     buttons: [
       {
-        label: '+ Agregar Maestro',
+        label: '+ Nuevo Maestro',
         colorClass: 'bg-[#061266] text-white',
-        meaning: 'Registra un nuevo profesor en el padrón de la escuela.',
+        meaning: 'Registra al profesor en el padrón y crea su cuenta de acceso al Portal Docente automáticamente.',
       },
       {
-        label: 'Icono Campana Verde (WhatsApp)',
+        label: 'Enviada (3) · Mar 08:00-13:00',
         colorClass: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
-        meaning: 'Abre el editor de mensaje predeterminado y envía el recordatorio al WhatsApp del docente.',
+        meaning: 'Muestra directamente en la tabla los días y rangos de horas que el docente registró como libres.',
       },
       {
-        label: 'Guardar como predeterminado',
-        colorClass: 'bg-blue-50 text-blue-700 border border-blue-200',
-        meaning: 'Dentro del modal de WhatsApp, guarda tu plantilla de mensaje favorita para futuros envíos.',
+        label: 'Recordar (WhatsApp)',
+        colorClass: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+        meaning: 'Abre la vista previa editable del mensaje de WhatsApp para solicitarle su disponibilidad.',
       },
     ],
     proTip:
-      'Usa la variable {nombre} dentro de la plantilla de WhatsApp para que el sistema escriba automáticamente el nombre de cada profesor al enviarle el mensaje.',
+      'La tabla de Maestros y la de Accesos (/usuarios) están 100% sincronizadas: cualquier cambio de nombre, correo o baja se refleja en ambas al instante.',
+  },
+  {
+    id: 'grupos',
+    number: '03',
+    title: '2. Grupos (Configuración de Grupos y Asignación de Materias)',
+    subtitle: 'Diseño familiar por columnas: Grados (1° a 10°) → Grupos (+ Agregar) → Materias del Grupo',
+    href: '/grupos',
+    icon: GraduationCap,
+    accentColor: 'text-[#1e5a99]',
+    bgSoft: 'bg-sky-50',
+    whatIsItFor:
+      'Aquí organizas los grupos de cada Plan de Estudios por Grado (1° a 10°), das de alta nuevos grupos con su turno y capacidad, defines al Tutor del grupo y vinculas qué Profesor impartirá cada Materia en el Módulo 1 y Módulo 2.',
+    steps: [
+      {
+        title: 'Filtra el Plan de Estudios (con Lupa) y el Grado (1° a 10°)',
+        description:
+          'En la barra superior abre "Plan Estudios" y escribe el nombre de la carrera en su buscador integrado. Luego, en la primera columna de la izquierda ("Grados"), selecciona el grado (1° a 10° o "Todos").',
+      },
+      {
+        title: 'Crea un Grupo con "+ Agregar" (Ventana Azul Compacta)',
+        description:
+          'En la segunda columna ("Grupos"), haz clic en "+ Agregar". Se abrirá la ventana compacta con barra azul para escribir el Nombre del grupo (ej. 1° ISC - DOM), Capacidad mínima/máxima, Aula, Módulo y Turno (MATUTINO, SABAT. VESPERTI, VESPERTINO, etc.).',
+      },
+      {
+        title: 'Selecciona el Grupo para Asignar Tutor y Profesores',
+        description:
+          'Al hacer clic sobre un grupo de la columna central (se resaltará en color durazno), a la derecha verás su ficha completa: elige al "Tutor del grupo" (guardándolo con el icono de disquete) y revisa la tabla azul de "Materias sin asignar".',
+      },
+      {
+        title: 'Usa el Botón Naranja "Asignar" y la Casilla "Incluir"',
+        description:
+          'Presiona el botón naranja "Asignar". Busca y selecciona al Profesor (verás en verde los días y horas que envió de disponibilidad), marca la casilla azul "Incluir" en las materias que le darás, elige el Aula y la Etapa Modular (Modulo 1 / Modulo 2) y presiona "Guardar".',
+      },
+    ],
+    buttons: [
+      {
+        label: '+ Agregar (Naranja)',
+        colorClass: 'bg-orange-50 text-[#e67e22] border border-orange-200',
+        meaning: 'Abre la ventana azul "Agregar grupo" con nombre, capacidades, turno y selección rápida de materias.',
+      },
+      {
+        label: 'Asignar (Botón Naranja)',
+        colorClass: 'bg-[#e67e22] text-white',
+        meaning: 'Cambia el panel derecho al formulario azul para elegir Profesor y marcar con "Incluir" sus asignaturas.',
+      },
+      {
+        label: 'Guardar (Verde Agua) / Regresar',
+        colorClass: 'bg-[#5bc0be] text-white',
+        meaning: 'Guarda las materias seleccionadas para ese profesor y las mueve a la tabla de "Materias asignadas".',
+      },
+      {
+        label: '6 Botones de Opciones (En Materias Asignadas)',
+        colorClass: 'bg-[#23a8c7] text-white',
+        meaning: 'Lápiz (Editar), Usuario+ (Cambiar profesor), Flechas (Cambiar Módulo 1↔2), Cámara (Fusión), Reloj (Día y Hora) y Papelera (Quitar profesor).',
+      },
+    ],
+    proTip:
+      'Todo grupo y profesor que configures aquí en "2. Grupos" aparece sincronizado de forma inmediata en "3. Fusión" y en "4. Horarios".',
   },
   {
     id: 'fusion',
     number: '04',
-    title: 'Departamento de Fusión de Grupos',
-    subtitle: 'Unir materias de tronco común entre distintas licenciaturas',
+    title: '3. Fusión de Grupos (Materias de Tronco Común)',
+    subtitle: 'Detección automática y unión de materias compartidas entre distintas carreras',
     href: '/fusion-grupos',
     icon: Link2,
     accentColor: 'text-orange-600',
     bgSoft: 'bg-orange-50',
     whatIsItFor:
-      'Cuando dos o más carreras llevan la misma materia (tronco común) en el mismo turno, este departamento te permite unirlas para que un solo maestro les dé clase al mismo tiempo en el mismo salón.',
+      'Cuando dos o más grupos llevan la misma asignatura en el mismo módulo, este departamento te permite unirlas en una sola clase compartida para que tengan el mismo profesor, aula y horario sin duplicar carga.',
     steps: [
       {
-        title: 'Usa el Detector Inteligente de Auto-Fusión',
+        title: 'Revisa las Sugerencias Automáticas de Fusión',
         description:
-          'En la parte superior verás el recuadro "Oportunidades de Fusión Detectadas". El sistema busca automáticamente materias con el mismo nombre o clave entre distintos grupos.',
+          'En la parte superior, el detector inteligente agrupa automáticamente las materias que tienen el mismo nombre y módulo en dos o más grupos.',
       },
       {
         title: 'Fusiona en 1 Clic o Manualmente',
         description:
-          'Puedes presionar "Preparar Fusión" en cualquiera de las sugerencias automáticas, o seleccionar manualmente los grupos, el maestro, el día, la hora y el salón compartido.',
+          'Haz clic en "Fusionar en 1 Clic" sobre cualquier sugerencia automática, o marca manualmente dos o más materias en la tabla inferior y presiona "Fusionar Materias Seleccionadas".',
       },
       {
-        title: 'Verifica las Fusiones Activas',
+        title: 'Consolidación Automática en toda la Plataforma',
         description:
-          'En la parte inferior verás todas las clases fusionadas. En el horario del maestro aparecerán consolidadas como una sola clase indicando los grupos participantes.',
+          'Las materias fusionadas aparecerán unidas en el horario del docente, en su Contrato (Anexo I) y en su lista de Asistencia para evitar filas repetidas.',
       },
     ],
     buttons: [
       {
-        label: 'Preparar Fusión',
-        colorClass: 'bg-amber-600 text-white',
-        meaning: 'Carga automáticamente los grupos que comparten una materia para asignarlos juntos.',
+        label: 'Fusionar en 1 Clic',
+        colorClass: 'bg-indigo-600 text-white',
+        meaning: 'Une instantáneamente los grupos que comparten esa materia en el mismo módulo.',
       },
       {
-        label: 'Crear Fusión de Grupos',
-        colorClass: 'bg-[#061266] text-white',
-        meaning: 'Guarda la asignación simultánea para todos los grupos seleccionados sin choque de horario.',
+        label: 'Separar Fusión',
+        colorClass: 'bg-red-50 text-red-600 border border-red-200',
+        meaning: 'Deshace la unión si decides que cada grupo tome la materia por separado.',
       },
     ],
     proTip:
-      'Fusionar primero las materias de tronco común te ahorra horas de presupuesto docente y evita que el sistema marque choque de horario al asignar el mismo profesor a dos grupos a la misma hora.',
+      'Fusionar primero las materias compartidas evita que el sistema marque "Choque de horario" cuando un mismo profesor atiende a dos grupos simultáneamente.',
   },
   {
     id: 'horarios',
     number: '05',
-    title: 'Departamento de Horarios (Matriz y Asignación)',
-    subtitle: 'El corazón operativo para armar horarios sin choques y exportar a Excel',
+    title: '4. Horarios (Control de Días, Horas Exactas, Disponibilidad y Excel)',
+    subtitle: 'Acomodo de horarios en 1 clic según disponibilidad del docente, calendario semanal e impresión',
     href: '/horarios',
     icon: Calendar,
     accentColor: 'text-amber-600',
     bgSoft: 'bg-amber-50',
     whatIsItFor:
-      'Aquí asignas qué maestro dará cada materia, en qué día y a qué hora. El sistema te muestra en verde las horas disponibles del docente y te avisa si intentas asignarlo en un horario ocupado.',
+      'Mientras que en "2. Grupos" defines la estructura del grupo y qué profesor da cada materia, aquí en "4. Horarios" asignas y ajustas el Tiempo Exacto (Día de la semana y Hora de inicio/fin), validando en vivo la disponibilidad verde del maestro y evitando choques.',
     steps: [
       {
-        title: 'Elige tu Vista de Trabajo (Matriz, Vista Semanal o Lista)',
+        title: 'Selecciona un Grupo en la Columna Izquierda (o "Ver Todos los Grupos")',
         description:
-          'La vista "Matriz de Asignación" es la más rápida: muestra todas las materias de cada grupo y su estado (Asignada en verde o Pendiente en amarillo).',
+          'A la izquierda aparecen todos los grupos registrados en "2. Grupos" con su indicador de avance (ej. 2/4 asignadas). Al hacer clic en uno, verás sus materias a la derecha con los profesores y aulas ya sincronizados.',
       },
       {
-        title: 'Asigna un Maestro validando su Disponibilidad',
+        title: 'Acomoda el Día y la Hora en 1 Clic usando la Disponibilidad del Docente',
         description:
-          'Al hacer clic en "Asignar" sobre una materia, selecciona al docente. Verás de inmediato qué días y horas marcó como disponibles (en verde) y si tiene choque con otra clase.',
+          'Debajo del nombre de cada profesor verás los botones verdes con los horarios que él envió desde su Portal Docente (ej. "Disp. docente: Mar 08:00-13:00"). ¡Haz clic sobre ese botón verde y el sistema asignará automáticamente ese Día y un bloque libre de 1h 30m sin choques!',
       },
       {
-        title: 'Imprime Horarios o Descarga el Excel Institucional',
+        title: 'Ajusta Día, Hora o Aula y Revisa el Semáforo de Choques',
         description:
-          'Usa el botón "Exportar Excel" para descargar la sábana completa de horarios para Dirección o Control Escolar, o usa "Imprimir" para generar los formatos por grupo o por docente.',
+          'También puedes cambiar manualmente el desplegable de "Día de Clase", las cajas de "Horario (Inicio - Fin)" o el "Aula". A la derecha verás en verde "✓ Disponible" o en rojo "⚠ Choque" si se empalma con otra clase.',
+      },
+      {
+        title: 'Consulta la Vista Semanal, Imprime o Exporta a Excel (.xls)',
+        description:
+          'Usa las pestañas superiores para ver el calendario en "Vista Semanal", imprimir los formatos por docente/grupo o descargar la sábana completa con el botón verde "Exportar Excel (.xls)".',
       },
     ],
     buttons: [
       {
-        label: 'Solo Pendientes',
-        colorClass: 'bg-amber-100 text-amber-800 border border-amber-300',
-        meaning: 'Oculta las materias que ya están listas para que te concentres únicamente en las que faltan.',
+        label: 'Disp. docente: Mar 08:00-13:00',
+        colorClass: 'bg-emerald-50 text-emerald-800 border border-emerald-200',
+        meaning: 'Botón inteligente debajo del profesor: al hacerle clic, acomoda la clase automáticamente en ese día y rango disponible.',
       },
       {
-        label: 'Exportar Excel',
+        label: '✓ Disponible / ⚠ Choque',
+        colorClass: 'bg-emerald-100 text-emerald-800',
+        meaning: 'Semáforo en tiempo real que confirma si el horario elegido coincide con la disponibilidad del maestro y no tiene empalmes.',
+      },
+      {
+        label: 'Exportar Excel (.xls)',
         colorClass: 'bg-emerald-600 text-white',
-        meaning: 'Descarga un archivo .xlsx con todas las asignaciones, carreras, aulas, módulos y docentes.',
-      },
-      {
-        label: 'Tour Guiado',
-        colorClass: 'bg-purple-50 text-purple-700 border border-purple-200',
-        meaning: 'Inicia un recorrido interactivo en pantalla explicando cada filtro de Horarios.',
+        meaning: 'Descarga la sábana general con todas las carreras, grupos, grados, módulos, días, horas, aulas y profesores.',
       },
     ],
     proTip:
-      'En cuanto asignas una materia aquí, aparece de forma instantánea en el "Portal del Docente" de ese profesor sin que tengas que enviársela por separado.',
+      'Cualquier horario o cambio de día/hora que realices aquí se actualiza al instante en el "Portal del Docente", en "5. Contratos" y en "7. Asistencia".',
   },
   {
     id: 'contratos',
     number: '06',
-    title: 'Departamento de Contratos Docentes',
-    subtitle: 'Generación e impresión de contratos individuales por ciclo escolar',
+    title: '5. Contratos (Anexo I de Asignación Docente)',
+    subtitle: 'Generación automática de contratos por módulo con autocompletado de fechas',
     href: '/maestros/contratos',
     icon: FileSignature,
     accentColor: 'text-rose-600',
     bgSoft: 'bg-rose-50',
     whatIsItFor:
-      'Genera automáticamente el contrato legal de prestación de servicios de cada profesor tomando sus datos personales y las materias/horas que ya le asignaste en Horarios.',
+      'Genera el documento oficial "Anexo I: Asignación" para cada profesor con sus tablas de Módulo 1 y Módulo 2, consolidando automáticamente las materias fusionadas y permitiendo imprimir un docente o todos en lote.',
     steps: [
       {
-        title: 'Selecciona al Docente en la lista',
+        title: 'Selecciona al Docente en el Listado Sincronizado',
         description:
-          'Busca al profesor y haz clic en ver o generar contrato. El sistema calculará sus horas semanales asignadas.',
+          'En el selector superior aparecen todos los maestros dados de alta en "1. Maestros" indicando cuántas materias tienen asignadas.',
       },
       {
-        title: 'Revisa e Imprime el Contrato Oficial',
+        title: 'Usa los Botones de Autocompletado de Periodo en 1 Clic',
         description:
-          'Verifica las cláusulas, el ciclo escolar y la tabla de materias incluidas. Haz clic en Imprimir para obtener el documento en formato A4 listo para firma.',
+          'Presiona cualquiera de los botones rápidos ("1° Ene-Abr", "2° May-Ago" o "3° Sep-Dic") para llenar automáticamente el título del cuatrimestre y las fechas oficiales de inicio y término de Módulo 1 y Módulo 2.',
+      },
+      {
+        title: 'Guarda e Imprime Individualmente o en Lote',
+        description:
+          'Puedes guardar las fechas para el docente actual o presionar "Aplicar a Todos", y luego usar "Imprimir Actual" o "Imprimir Todos".',
       },
     ],
     buttons: [
       {
-        label: 'Ver / Imprimir Contrato',
-        colorClass: 'bg-rose-600 text-white',
-        meaning: 'Abre la vista previa formal del contrato del docente lista para impresión o PDF.',
+        label: '1° Ene-Abr | 2° May-Ago | 3° Sep-Dic',
+        colorClass: 'bg-blue-50 text-blue-700 border border-blue-200',
+        meaning: 'Autocompleta en 1 clic todas las fechas de inicio y fin de Módulo 1 y Módulo 2.',
+      },
+      {
+        label: 'Imprimir Actual / Imprimir Todos',
+        colorClass: 'bg-blue-600 text-white',
+        meaning: 'Genera el formato oficial A4 del Anexo I listo para recabar firmas.',
       },
     ],
     proTip:
-      'Genera los contratos una vez que hayas terminado de asignar las materias del docente en el módulo de Horarios para que su carga horaria salga completa.',
+      'Si un maestro imparte una materia fusionada a varios grupos a la misma hora, el contrato los agrupa automáticamente en una sola fila.',
   },
   {
     id: 'documentos',
     number: '07',
-    title: 'Departamento de Expedientes y Documentos',
-    subtitle: 'Control de los 10 documentos oficiales requeridos a cada docente',
+    title: '6. Expedientes Digitales (Control de 10 Documentos)',
+    subtitle: 'Revisión de documentos PDF/Word, descarga en .ZIP y recordatorios por WhatsApp',
     href: '/documentos',
     icon: FolderOpen,
     accentColor: 'text-sky-600',
     bgSoft: 'bg-sky-50',
     whatIsItFor:
-      'Permite supervisar qué maestros ya subieron sus documentos digitales (INE, CURP, RFC, CV, Título, Cédula, Comprobante de domicilio, etc.), visualizarlos o subir archivos en su nombre.',
+      'Permite supervisar el progreso de entrega de los 10 documentos oficiales de cada maestro (CV, Acta, INE, Comprobante de domicilio, Constancia Fiscal, CURP, Título, Cédula, Registro Q. Roo y Datos Bancarios).',
     steps: [
       {
-        title: 'Identifica Expedientes Incompletos',
+        title: 'Verifica la Barra de Progreso (0 / 10 a 10 / 10)',
         description:
-          'Verás una barra de progreso por cada docente (ej. 6 / 10 documentos entregados). Puedes filtrar para ver quiénes tienen documentos pendientes.',
+          'En la tabla principal verás cuántos documentos lleva entregados cada docente y cuántos le faltan.',
       },
       {
-        title: 'Visualiza o Descarga los Archivos PDF',
+        title: 'Solicita Documentos Faltantes por WhatsApp en 1 Clic',
         description:
-          'Haz clic sobre el expediente de cualquier profesor para abrir y revisar la validez de los documentos que subió desde su Portal Docente.',
+          'Al presionar el botón verde "Recordar", el sistema redacta automáticamente un mensaje de WhatsApp personalizado con la lista con viñetas de los documentos exactos que le faltan a ese profesor.',
+      },
+      {
+        title: 'Visualiza o Descarga el Expediente Completo en .ZIP',
+        description:
+          'Haz clic en "Ver Detalles" para abrir cada PDF en el navegador o presiona "Descargar Todos (.ZIP)" para bajar la carpeta comprimida con toda la documentación del maestro.',
       },
     ],
     buttons: [
       {
-        label: 'Ver Expediente',
-        colorClass: 'bg-sky-600 text-white',
-        meaning: 'Muestra el listado detallado de los 10 documentos del docente y permite abrirlos.',
+        label: 'Recordar (WhatsApp con lista de faltantes)',
+        colorClass: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+        meaning: 'Detecta automáticamente cuáles de los 10 documentos no ha subido el maestro y arma el mensaje de WhatsApp.',
+      },
+      {
+        label: 'Descargar Todos (.ZIP)',
+        colorClass: 'bg-[#061266] text-white',
+        meaning: 'Empaqueta todos los archivos entregados por el docente en un solo archivo .ZIP con nombres ordenados.',
       },
     ],
     proTip:
-      'Si un maestro te entrega un documento en memoria USB o por WhatsApp, tú también puedes subirlo directamente desde aquí a su expediente.',
+      'Cada vez que el maestro sube o actualiza un archivo desde su Portal Docente, aparece aquí al instante sin necesidad de recargar.',
   },
   {
     id: 'asistencia-usuarios',
     number: '08',
-    title: 'Asistencia Semanal y Control de Usuarios',
-    subtitle: 'Listas de firmas para aulas y administración de cuentas de acceso',
+    title: '7. Asistencia, Accesos y Seguridad de la Plataforma',
+    subtitle: 'Listas de firma con Aula/Módulo, gestión de contraseñas y blindaje de seguridad',
     href: '/asistencia',
-    icon: CheckSquare,
+    icon: Shield,
     accentColor: 'text-emerald-600',
     bgSoft: 'bg-emerald-50',
     whatIsItFor:
-      'En "Asistencia" puedes generar e imprimir los formatos semanales de control de asistencia docente; y en "Usuarios" creas las cuentas (correo y contraseña) tanto de Administradores como de Docentes.',
+      'En "7. Asistencia" imprimes las hojas de control de asistencia con materia, grupo, módulo, horario y aula; y en "Accesos" administras cuentas de administradores y docentes protegidas con seguridad avanzada.',
     steps: [
       {
-        title: 'Imprime Listas de Asistencia (/asistencia)',
+        title: 'Imprime Listas de Asistencia Individuales o por Lote (/asistencia)',
         description:
-          'Filtra por fecha o docente y genera el formato imprimible para firma de entrada y salida de clases.',
+          'Elige a un docente (o "TODOS LOS MAESTROS"), selecciona la fecha y presiona "Imprimir". La hoja incluye automáticamente el Módulo, los grupos (consolidando fusiones), el Horario, el Aula y el recuadro de firma.',
       },
       {
-        title: 'Crea Cuentas de Acceso (/usuarios)',
+        title: 'Gestiona Cuentas, Contraseñas y Desbloqueos (/usuarios)',
         description:
-          'Para que un maestro pueda entrar a su Portal Docente, ve a "Usuarios", crea su cuenta con rol "Docente" usando exactamente el mismo correo que registraste en su ficha de Maestro.',
+          'Si un usuario olvida su contraseña o su cuenta se bloquea tras 3 intentos fallidos, entra a "Accesos", haz clic en el botón de llave para asignarle una nueva contraseña o en el candado para desbloquearlo.',
       },
       {
-        title: 'Desbloqueo y Cambio de Contraseña',
+        title: 'Seguridad Activa en Toda la Plataforma',
         description:
-          'Si un docente olvida su contraseña o bloquea su cuenta por intentos fallidos, desde "Usuarios" puedes desbloquearlo o asignarle una nueva contraseña en segundos.',
+          'El sistema cuenta con bloqueo automático contra fuerza bruta (por cuenta y por IP), sesiones cifradas JWT HTTP-Only, aislamiento estricto por rol (un docente no puede acceder a rutas ni APIs de administrador) y validación de archivos (máx. 10 MB, solo PDF/Word).',
       },
     ],
     buttons: [
       {
-        label: '+ Nuevo Usuario',
-        colorClass: 'bg-purple-600 text-white',
-        meaning: 'Crea una credencial de acceso con rol Administrador o Docente.',
+        label: 'TODOS LOS MAESTROS (Lote completo)',
+        colorClass: 'bg-blue-600 text-white',
+        meaning: 'En Asistencia, genera en un solo documento imprimible las hojas de firma de todos los profesores con clases.',
       },
       {
         label: 'Desbloquear / Cambiar Contraseña',
-        colorClass: 'bg-gray-100 text-gray-800 border border-gray-300',
-        meaning: 'Restablece el acceso de cualquier usuario sin perder su información.',
+        colorClass: 'bg-purple-50 text-purple-700 border border-purple-200',
+        meaning: 'En Accesos, restablece inmediatamente el ingreso de cualquier docente o administrador.',
       },
     ],
     proTip:
-      'Recuerda la regla de oro para el acceso de maestros: el correo en "Usuarios" (rol Docente) y el correo en "Maestros" deben ser idénticos.',
+      'Por seguridad, el sistema impide que un administrador elimine por accidente su propia cuenta activa con la que tiene iniciada la sesión.',
   },
 ];
 
@@ -412,7 +448,7 @@ const AI_PROMPT_EXAMPLES = [
     category: 'Acciones y Navegación Automática',
     examples: [
       'Llévame a las materias pendientes en Horarios',
-      'Inicia el tour guiado de horarios',
+      'Inicia el tour guiado de grupos',
       'Envíale un recordatorio de WhatsApp al maestro José Manuel',
       'Llévame al departamento de Fusión de Grupos',
     ],
@@ -423,68 +459,67 @@ const TEACHER_STEPS = [
   {
     stepNumber: 'Paso 1',
     title: 'Cómo Iniciar Sesión en tu Portal Docente',
-    subtitle: 'Acceso seguro desde computadora o teléfono celular',
+    subtitle: 'Acceso seguro desde computadora, tablet o teléfono celular',
     icon: LogIn,
     color: 'bg-[#061266] text-white',
     softBg: 'bg-blue-50 border-blue-200',
     instructions: [
-      'Ingresa al enlace oficial del sistema que te proporcionó Coordinación Académica.',
-      'En la pantalla de bienvenida, asegúrate de seleccionar la pestaña "Portal Docente" (ubicada en la parte superior del formulario).',
-      'Escribe tu Correo Electrónico institucional o personal (el mismo que registraste en Coordinación) y tu Contraseña.',
-      'Presiona el botón "Iniciar Sesión". Entrarás directamente a tu menú personal con 3 tarjetas principales.',
+      'Ingresa al enlace oficial de la plataforma proporcionado por Coordinación Académica.',
+      'En la pantalla de inicio de sesión, selecciona la pestaña superior "Portal Docente".',
+      'Escribe tu Correo Electrónico registrado y tu Contraseña (si es tu primera vez, Coordinación te indicará tu contraseña inicial, la cual podrás cambiar dentro de tu portal en el botón "Cambiar Contraseña").',
+      'Haz clic en "Iniciar Sesión". Entrarás a tu menú principal donde verás tu insignia "DO" (Docente) arriba a la derecha y tus 3 tarjetas de trabajo con contadores en vivo.',
     ],
     importantNote:
-      'Si al entrar ves el aviso "Perfil No Encontrado", significa que tu correo de usuario tiene alguna letra diferente al registrado en la base de Maestros. Avísale a Coordinación para que sincronicen tu correo.',
+      'Por tu seguridad, si ingresas una contraseña incorrecta 3 veces seguidas, tu cuenta se protegerá bloqueándose temporalmente. Si esto ocurre, solicita a Coordinación Académica que la desbloquee desde el panel de Accesos.',
   },
   {
     stepNumber: 'Paso 2',
     title: 'Cómo Enviar tu Disponibilidad de Horario',
-    subtitle: 'Indica qué días y horas tienes libres para impartir clase',
+    subtitle: 'Registra los días y rangos de horas en que puedes impartir clases',
     icon: Clock,
     color: 'bg-emerald-600 text-white',
     softBg: 'bg-emerald-50 border-emerald-200',
     instructions: [
       'En el menú principal de tu portal, haz clic en la primera tarjeta: "Envío de Disponibilidad".',
-      'Verás una cuadrícula con los días de la semana (Lunes a Domingo) y los bloques de horario desde las 07:00 hasta las 21:00.',
-      'Haz clic sobre los recuadros de las horas en las que SÍ puedes dar clase. Los bloques seleccionados se pintarán de color VERDE.',
-      'Si deseas marcar o desmarcar un día completo, puedes hacer clic directamente sobre los recuadros correspondientes.',
-      'Al terminar, presiona el botón "Guardar Disponibilidad". Coordinación Académica recibirá tus horas disponibles al instante.',
+      'Verás una tabla muy sencilla con dos columnas principales: "Día de la Semana" (Lunes a Domingo) y "Horas Libres (Inicio — Fin)".',
+      'En cada fila, selecciona el Día (por ejemplo, MARTES), elige tu Hora de inicio (ej. 08:00) y tu Hora de fin (ej. 13:00).',
+      'Si tienes más días disponibles o dos bloques distintos en un mismo día (por ejemplo, en la mañana y en la tarde), haz clic en el botón "+ Agregar otro día / horario" para añadir todas las filas que necesites.',
+      'Al finalizar, presiona el botón verde "Guardar y Enviar". Coordinación Académica verá tus bloques disponibles al instante para acomodar tus materias dentro de tus horas libres.',
     ],
     importantNote:
-      'Recuerda marcar todos los bloques dentro de tu rango disponible (por ejemplo, si puedes toda la mañana del martes, marca todos los bloques matutinos del martes).',
+      'También puedes presionar el botón "Imprimir Comprobante" abajo a la derecha si deseas conservar una copia de los horarios disponibles que enviaste.',
   },
   {
     stepNumber: 'Paso 3',
-    title: 'Cómo Subir tus Documentos (Expediente Digital)',
-    subtitle: 'Entrega digital de tu documentación administrativa sin papeleo',
+    title: 'Cómo Subir tus 10 Documentos (Expediente Digital)',
+    subtitle: 'Entrega digital segura de tu documentación administrativa',
     icon: Upload,
     color: 'bg-blue-600 text-white',
     softBg: 'bg-sky-50 border-sky-200',
     instructions: [
-      'Regresa al menú de tu portal y entra en la segunda tarjeta: "Expediente de Documentos".',
-      'Verás la lista de los 10 documentos requeridos por la universidad (Currículum Vitae, Acta de Nacimiento, CURP, RFC / Constancia Fiscal, INE, Comprobante de Domicilio, Título Profesional, Cédula Profesional, etc.).',
-      'En cada documento, haz clic en el botón para seleccionar el archivo desde tu computadora o celular (se recomienda formato PDF legible) y súbelo.',
-      'Conforme subas cada archivo, el indicador cambiará a "Entregado" en color verde y tu contador de avance (ej. 10 / 10 entregados) se actualizará automáticamente.',
+      'En el menú principal de tu portal, ingresa a la segunda tarjeta: "Expediente de Documentos".',
+      'En la esquina superior derecha verás tu barra de avance (de 0 / 10 a 10 / 10 entregados).',
+      'Abajo encontrarás los 10 apartados oficiales: 1. CV Actualizado, 2. Acta de nacimiento, 3. INE, 4. Comprobante de domicilio, 5. Constancia de situación fiscal, 6. CURP, 7. Título, 8. Cédula, 9. Registro profesional Q. Roo y 10. Información de Banco.',
+      'En cada apartado, haz clic en el botón para elegir tu archivo en formato PDF o Word (.pdf, .doc, .docx de hasta 10 MB). El archivo se subirá automáticamente y cambiará su estado a "Entregado" en color verde.',
     ],
     importantNote:
-      'Si necesitas actualizar un documento vencido (como tu Comprobante de Domicilio o Constancia de Situación Fiscal), simplemente vuelve a subir el archivo nuevo en ese mismo apartado.',
+      'Si necesitas actualizar un documento que ya habías subido (por ejemplo, una nueva Constancia Fiscal o Comprobante de Domicilio), solo presiona "Actualizar archivo" en ese mismo renglón y el nuevo sustituirá al anterior.',
   },
   {
     stepNumber: 'Paso 4',
     title: 'Cómo Consultar e Imprimir tu Horario Oficial de Clases',
-    subtitle: 'Revisa tus materias, grupos, aulas y descarga tu hoja membretada',
+    subtitle: 'Revisa tus materias, grupos, aulas y descarga tu formato oficial membretado de 1 página',
     icon: Calendar,
     color: 'bg-purple-600 text-white',
     softBg: 'bg-purple-50 border-purple-200',
     instructions: [
-      'En el menú de tu portal, ingresa a la tercera tarjeta: "Horario Asignado".',
-      'En la parte superior verás el resumen de tu carga académica: Total de Materias Asignadas, Horas por Semana y los Días en que impartes clase.',
-      'Puedes elegir cómo prefieres ver tu horario en pantalla: "Por Día (Fácil lectura)" te muestra tarjetas ordenadas por día con horario, materia, grupo, carrera y salón; o "Tabla Resumen" para verlo todo en una sola tabla compacta.',
-      'Usa los botones "Todos / Módulo 1 / Módulo 2" para filtrar tus materias según el módulo actual.',
-      'Para imprimir o guardar en PDF tu horario oficial, haz clic en el botón verde "Imprimir Formato Oficial". El sistema generará automáticamente una hoja membretada de Universidad Aztlán de 1 sola página con espacio de firmas, lista para imprimir o guardar como PDF.',
+      'En el menú principal de tu portal, haz clic en la tercera tarjeta: "Horario Asignado".',
+      'Arriba verás 3 tarjetas de resumen con el total de Materias Asignadas, tu Carga Semanal en horas y tus Días de Clase.',
+      'Usa los botones "Todos / Módulo 1 / Módulo 2" para filtrar tus clases por módulo, y alterna entre la vista "Por Día (Fácil lectura)" o "Tabla Resumen".',
+      'Para imprimir o guardar en PDF tu horario oficial, haz clic en el botón verde "Imprimir Formato Oficial". El sistema ocultará automáticamente los botones de la página y generará un Documento Oficial Membretado de Universidad Aztlán en 1 sola hoja con tus datos, tabla completa de asignaturas y espacio de firmas.',
     ],
     importantNote:
-      'Si tus materias tienen la etiqueta "Clase Fusionada", significa que impartirás esa misma asignatura simultáneamente a los grupos indicados dentro de la misma aula.',
+      'Si alguna de tus clases muestra la etiqueta "Clase Fusionada", significa que impartirás esa materia simultáneamente a los grupos indicados en la misma aula y horario.',
   },
 ];
 
@@ -552,13 +587,13 @@ function ManualContent() {
             <div className="space-y-2 max-w-2xl">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-[#061266] text-xs font-extrabold uppercase tracking-wider border border-blue-200">
                 <BookOpen className="w-3.5 h-3.5" />
-                Documentación Oficial Paso a Paso
+                Documentación Oficial Actualizada
               </div>
               <h1 className="text-3xl sm:text-4xl font-black text-[#061266] tracking-tight">
                 Manual de Usuario de la Plataforma
               </h1>
               <p className="text-gray-600 text-sm sm:text-base leading-relaxed">
-                Guía práctica diseñada para aprender a utilizar todas las herramientas desde el primer día, sin conocimientos técnicos previos.
+                Guía práctica paso a paso actualizada con el nuevo diseño por columnas de Configuración de Grupos, Asignación Inteligente de Horarios y Portal del Docente.
               </p>
             </div>
 
@@ -622,7 +657,7 @@ function ManualContent() {
                   type="text"
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
-                  placeholder="Buscar función (ej. WhatsApp, Fusión, Excel, Grupos)..."
+                  placeholder="Buscar función (ej. Grados, Incluir, Tutor, Disponibilidad, Excel)..."
                   className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-gray-50 border border-gray-200 text-xs focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none"
                 />
               </div>
@@ -676,41 +711,41 @@ function ManualContent() {
             <div className="bg-gradient-to-br from-[#061266] to-blue-950 text-white rounded-3xl p-6 sm:p-8 shadow-md avoid-break">
               <div className="flex items-center gap-2 text-[#fdb515] text-xs font-black uppercase tracking-widest mb-2">
                 <PlayCircle className="w-4 h-4" />
-                ¿Por dónde empiezo si es mi primera vez?
+                ¿Por dónde empiezo al iniciar un ciclo o cuatrimestre?
               </div>
               <h2 className="text-xl sm:text-2xl font-black mb-2">
-                El Orden Ideal de Trabajo en 5 Pasos (Inicio de Cuatrimestre)
+                El Flujo Sincronizado en 5 Pasos
               </h2>
               <p className="text-xs sm:text-sm text-blue-100 mb-6 max-w-3xl">
-                Para que el sistema trabaje a tu favor sin estrés, sigue siempre esta secuencia lógica al comenzar cualquier periodo escolar:
+                Todos los departamentos están conectados entre sí en tiempo real. Sigue este orden lógico para organizar el ciclo escolar sin retrabajos:
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
                 {[
                   {
                     step: 'Paso 1',
-                    title: 'Grupos y Plantillas',
-                    desc: 'Crea los grupos del cuatrimestre o usa "Promover Todos" para avanzar los existentes.',
+                    title: '1. Maestros',
+                    desc: 'Da de alta a tus docentes (se crea su cuenta de acceso automáticamente) y recibe sus bloques de disponibilidad.',
                   },
                   {
                     step: 'Paso 2',
-                    title: 'Alta de Maestros',
-                    desc: 'Registra a los docentes con su correo y pídeles por WhatsApp que llenen su disponibilidad.',
+                    title: '2. Grupos',
+                    desc: 'Elige Plan de Estudios y Grado (1°..10°), crea los grupos (+ Agregar), asigna Tutor y vincula Profesor a Materias (botón naranja Asignar).',
                   },
                   {
                     step: 'Paso 3',
-                    title: 'Fusión de Grupos',
-                    desc: 'Une primero las materias compartidas entre carreras con el detector automático.',
+                    title: '3. Fusión',
+                    desc: 'Une con 1 clic las materias compartidas entre distintas carreras en el mismo módulo.',
                   },
                   {
                     step: 'Paso 4',
-                    title: 'Matriz de Horarios',
-                    desc: 'Asigna las materias restantes guiándote por las horas verdes disponibles de cada maestro.',
+                    title: '4. Horarios',
+                    desc: 'Haz clic en los bloques verdes de disponibilidad del profesor para acomodar Día y Hora exacta sin choques.',
                   },
                   {
                     step: 'Paso 5',
-                    title: 'Contratos y Excel',
-                    desc: 'Descarga el Excel general, imprime contratos y verifica los 10 documentos del docente.',
+                    title: '5. Contratos y 7. Asistencia',
+                    desc: 'Autocompleta fechas del cuatrimestre en 1 clic, imprime contratos/asistencia y exporta el Excel general.',
                   },
                 ].map((item, idx) => (
                   <div
@@ -749,7 +784,7 @@ function ManualContent() {
                         <div>
                           <div className="flex items-center gap-2">
                             <span className="text-xs font-black uppercase tracking-wider text-gray-400">
-                              Módulo {mod.number}
+                              Sección {mod.number}
                             </span>
                           </div>
                           <h3 className="text-lg sm:text-xl font-black text-gray-900">
@@ -763,7 +798,7 @@ function ManualContent() {
                         href={mod.href}
                         className="print:hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-blue-50 text-[#061266] border border-gray-200 text-xs font-bold transition-colors shadow-2xs"
                       >
-                        Ir al módulo <ArrowRight className="w-3.5 h-3.5" />
+                        Ir a la sección <ArrowRight className="w-3.5 h-3.5" />
                       </Link>
                     </div>
 
@@ -773,7 +808,7 @@ function ManualContent() {
                       <div className="bg-blue-50/50 border border-blue-100 rounded-2xl p-4">
                         <h4 className="text-xs font-black uppercase tracking-wider text-[#061266] mb-1 flex items-center gap-1.5">
                           <HelpCircle className="w-4 h-4 text-blue-600" />
-                          ¿Para qué sirve este departamento?
+                          ¿Cuál es el propósito de esta sección?
                         </h4>
                         <p className="text-xs sm:text-sm text-gray-700 leading-relaxed">
                           {mod.whatIsItFor}
@@ -783,9 +818,13 @@ function ManualContent() {
                       {/* Pasos Numerados */}
                       <div>
                         <h4 className="text-xs font-black uppercase tracking-wider text-gray-500 mb-3">
-                          ¿Cómo se usa paso a paso?
+                          ¿Cómo se utiliza paso a paso?
                         </h4>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div
+                          className={`grid grid-cols-1 ${
+                            mod.steps.length === 4 ? 'md:grid-cols-2' : 'md:grid-cols-3'
+                          } gap-4`}
+                        >
                           {mod.steps.map((st, sIdx) => (
                             <div
                               key={sIdx}
@@ -811,7 +850,7 @@ function ManualContent() {
                       <div>
                         <h4 className="text-xs font-black uppercase tracking-wider text-gray-500 mb-2.5 flex items-center gap-1.5">
                           <MousePointerClick className="w-4 h-4 text-gray-500" />
-                          Botones clave que encontrarás en esta pantalla:
+                          Botones y elementos clave en pantalla:
                         </h4>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           {mod.buttons.map((btn, bIdx) => (
@@ -834,7 +873,7 @@ function ManualContent() {
                       <div className="flex items-start gap-3 bg-amber-50/70 border border-amber-200/80 rounded-2xl p-3.5">
                         <Lightbulb className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                         <p className="text-xs text-amber-950 leading-relaxed">
-                          <strong>Consejo práctico:</strong> {mod.proTip}
+                          <strong>Sincronización y Consejo Práctico:</strong> {mod.proTip}
                         </p>
                       </div>
                     </div>
@@ -863,7 +902,7 @@ function ManualContent() {
 
               <div className="p-6 space-y-5">
                 <p className="text-xs sm:text-sm text-gray-700 leading-relaxed">
-                  En la esquina inferior derecha del panel de Administrador encontrarás el botón redondo azul con el icono de robot y una estrella dorada. Al abrirlo, puedes conversar con la IA que está conectada <strong>en tiempo real a la base de datos de la universidad</strong>.
+                  En la esquina inferior derecha del panel de Administrador encontrarás el botón redondo azul con el icono de robot. Al abrirlo, puedes desplazarte cómodamente con la rueda del mouse en respuestas largas y conversar con la IA conectada <strong>en tiempo real a la base de datos de la escuela</strong>.
                 </p>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -905,13 +944,13 @@ function ManualContent() {
             {/* Introducción rápida para el maestro */}
             <div className="bg-gradient-to-r from-[#061266] to-[#1877f2] text-white rounded-3xl p-6 sm:p-8 shadow-sm avoid-break">
               <span className="inline-block text-[11px] font-black uppercase tracking-widest px-3 py-1 rounded-full bg-[#fdb515] text-[#061266] mb-3">
-                Guía Rápida en 4 Pasos
+                Guía Oficial en 4 Pasos
               </span>
               <h2 className="text-2xl sm:text-3xl font-black mb-2">
                 Bienvenido al Portal del Docente — Universidad Aztlán
               </h2>
               <p className="text-xs sm:text-sm text-blue-100 max-w-3xl leading-relaxed">
-                Tu portal fue diseñado para ser rápido y sencillo. Desde aquí únicamente necesitas realizar <strong>3 actividades esenciales</strong> cada ciclo escolar: registrar tus horas libres, subir tus documentos digitales y consultar o imprimir tu horario oficial de clases.
+                Tu portal fue diseñado para que realices tus <strong>3 actividades del ciclo escolar</strong> en pocos minutos y sin complicaciones: enviar tus días y horas disponibles, subir tu expediente de 10 documentos digitales y consultar o imprimir tu horario oficial de clases.
               </p>
             </div>
 
@@ -969,35 +1008,35 @@ function ManualContent() {
               })}
             </div>
 
-            {/* Resumen de Dudas Frecuentes del Maestro */}
+            {/* Resumen de Dudas Frecuentes y Seguridad del Maestro */}
             <div className="bg-white rounded-3xl border border-gray-200 p-6 avoid-break">
               <h3 className="text-base font-black text-[#061266] mb-4 flex items-center gap-2">
-                <HelpCircle className="w-5 h-5 text-blue-600" />
-                Preguntas Frecuentes del Docente
+                <Lock className="w-5 h-5 text-blue-600" />
+                Preguntas Frecuentes y Seguridad de tu Cuenta
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                 <div className="p-4 rounded-2xl bg-gray-50 border border-gray-200/80">
                   <p className="font-extrabold text-gray-900 mb-1">
-                    ¿Por qué dice &ldquo;Horario en Preparación&rdquo;?
+                    ¿Cómo cambio mi contraseña personal?
                   </p>
                   <p className="text-gray-600 leading-relaxed">
-                    Significa que Coordinación Académica aún está asignando tus grupos. En cuanto te asignen tus materias, aparecerán automáticamente en esa misma pantalla.
+                    Dentro de &ldquo;Envío de Disponibilidad&rdquo;, haz clic en el botón &ldquo;Cambiar Contraseña&rdquo; arriba a la derecha. Elige una clave de mínimo 8 caracteres con al menos 1 mayúscula y 1 número.
                   </p>
                 </div>
                 <div className="p-4 rounded-2xl bg-gray-50 border border-gray-200/80">
                   <p className="font-extrabold text-gray-900 mb-1">
-                    ¿Puedo modificar mi disponibilidad después de enviarla?
+                    ¿Cómo se usa mi disponibilidad para armar mi horario?
                   </p>
                   <p className="text-gray-600 leading-relaxed">
-                    Sí. Puedes entrar nuevamente a &ldquo;Envío de Disponibilidad&rdquo;, marcar o desmarcar bloques y presionar &ldquo;Guardar Disponibilidad&rdquo; para actualizarla.
+                    Los bloques de días y horas que envías aparecen en color verde en el panel de Coordinación Académica, permitiéndoles asignarte clases únicamente dentro de tus horas disponibles.
                   </p>
                 </div>
                 <div className="p-4 rounded-2xl bg-gray-50 border border-gray-200/80">
                   <p className="font-extrabold text-gray-900 mb-1">
-                    ¿Cómo descargo mi horario en PDF para mi celular?
+                    ¿Cómo descargo mi Horario Oficial en PDF?
                   </p>
                   <p className="text-gray-600 leading-relaxed">
-                    Dentro de &ldquo;Horario Asignado&rdquo;, haz clic en el botón verde &ldquo;Imprimir Formato Oficial&rdquo; y en destino de impresión elige &ldquo;Guardar como PDF&rdquo;.
+                    Entra a &ldquo;Horario Asignado&rdquo;, presiona el botón verde &ldquo;Imprimir Formato Oficial&rdquo; y en la ventana de impresión selecciona &ldquo;Guardar como PDF&rdquo; (cabe en 1 sola hoja membretada).
                   </p>
                 </div>
               </div>
