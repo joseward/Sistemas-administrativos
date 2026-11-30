@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui';
 import { TIME_SLOTS, DAYS_OF_WEEK } from '@/lib/mockData';
 import { ChangePasswordForm } from './ChangePasswordForm';
@@ -18,6 +19,7 @@ interface RowData {
 }
 
 export function TeacherScheduleEditor({ teacherId }: TeacherScheduleEditorProps) {
+  const router = useRouter();
   const [rows, setRows] = useState<RowData[]>([]);
   const [saving, setSaving] = useState(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -159,6 +161,7 @@ export function TeacherScheduleEditor({ teacherId }: TeacherScheduleEditorProps)
         setSuccessMsg(
           'Tu disponibilidad se ha enviado correctamente a Coordinación Académica.'
         );
+        router.refresh();
         setTimeout(() => setSuccessMsg(null), 5000);
       } else {
         setErrorMsg(data.error || 'Error al guardar tu disponibilidad.');

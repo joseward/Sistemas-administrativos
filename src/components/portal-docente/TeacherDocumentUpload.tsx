@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui';
 import { AlertCircle, CheckCircle2, FileText, Upload, ExternalLink } from 'lucide-react';
 
@@ -29,6 +30,7 @@ const REQUIRED_DOCUMENTS: DocumentInfo[] = [
 ];
 
 export function TeacherDocumentUpload({ teacherId }: TeacherDocumentUploadProps) {
+  const router = useRouter();
   const [documents, setDocuments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploadingType, setUploadingType] = useState<string | null>(null);
@@ -80,6 +82,7 @@ export function TeacherDocumentUpload({ teacherId }: TeacherDocumentUploadProps)
       if (data.success) {
         setSuccessMsg(`Documento "${docInfo.label}" enviado correctamente a Coordinación.`);
         loadDocuments();
+        router.refresh();
         setTimeout(() => setSuccessMsg(''), 4000);
       } else {
         setErrorMsg(`Error: ${data.error}`);

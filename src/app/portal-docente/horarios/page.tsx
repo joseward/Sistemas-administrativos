@@ -45,19 +45,15 @@ export default async function TeacherHorarioPage() {
   let activeCuatri = 1;
 
   if (teacher && teacher.assignments && teacher.assignments.length > 0) {
-    // Buscar el ciclo más reciente
+    // Buscar el ciclo más reciente para mostrar en el encabezado, conservando todas las clases activas asignadas al docente
     const sorted = [...teacher.assignments].sort((a, b) => {
-      if (a.academicYear > b.academicYear) return -1;
-      if (a.academicYear < b.academicYear) return 1;
+      if ((a.academicYear || '') > (b.academicYear || '')) return -1;
+      if ((a.academicYear || '') < (b.academicYear || '')) return 1;
       return (b.cuatrimestre || 1) - (a.cuatrimestre || 1);
     });
 
     activeYear = sorted[0].academicYear || '2026-2027';
     activeCuatri = sorted[0].cuatrimestre || 1;
-
-    teacher.assignments = teacher.assignments.filter(
-      (a: any) => a.academicYear === activeYear
-    );
   }
 
   if (!teacher) {

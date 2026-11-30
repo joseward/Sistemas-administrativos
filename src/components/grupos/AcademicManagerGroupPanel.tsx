@@ -291,8 +291,42 @@ export function AcademicManagerGroupPanel({
     try {
       const updatedMeta = { ...extraMeta };
 
-      for (const row of includedRows) {
+      // Bloques de disponibilidad que el profesor seleccionado envió desde su Portal Docente
+      const teacherBlocks = teacherAvailability
+        .filter((av: any) => av.teacherId === selectedTeacherId && av.isAvailable)
+        .sort(
+          (a: any, b: any) =>
+            a.dayOfWeek - b.dayOfWeek ||
+            (a.startTime || '').localeCompare(b.startTime || '')
+        );
+
+      for (let idx = 0; idx < includedRows.length; idx++) {
+        const row = includedRows[idx];
         const targetMod = Number(row.etapaModular) || 1;
+
+        // Si el profesor tiene disponibilidad enviada, acomodar automáticamente la clase dentro de sus días/horas disponibles
+        let autoDay = Number(row.scheduleDay);
+        let autoStart = row.startTime || '08:00';
+        let autoEnd = row.endTime || '09:30';
+
+        if (teacherBlocks.length > 0) {
+          const chosenBlock = teacherBlocks[idx % teacherBlocks.length];
+          autoDay = chosenBlock.dayOfWeek;
+          const [bh, bm] = (chosenBlock.startTime || '08:00').split(':').map(Number);
+          const [eh, em] = (chosenBlock.endTime || '13:00').split(':').map(Number);
+          const blockStartMin = bh * 60 + bm;
+          const blockEndMin = eh * 60 + em;
+          const offsetMin = Math.floor(idx / teacherBlocks.length) * 90;
+          const startMin =
+            blockStartMin + offsetMin + 60 <= blockEndMin
+              ? blockStartMin + offsetMin
+              : blockStartMin;
+          const endMin = Math.min(startMin + 90, blockEndMin);
+          const toTime = (m: number) =>
+            `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+          autoStart = toTime(startMin);
+          autoEnd = toTime(endMin);
+        }
 
         // Si el usuario cambió la Etapa Modular (ej. de Módulo 1 a Módulo 2), asegurarnos que la materia esté en la plantilla de ese módulo
         const targetModTemplate = groupData.modules[targetMod as 1 | 2]?.template;
@@ -325,9 +359,9 @@ export function AcademicManagerGroupPanel({
           teacherId: selectedTeacherId,
           subjectId: row.subjectId,
           groupId: groupData.groupId,
-          scheduleDay: Number(row.scheduleDay),
-          startTime: row.startTime || '08:00',
-          endTime: row.endTime || '09:30',
+          scheduleDay: autoDay,
+          startTime: autoStart,
+          endTime: autoEnd,
           classroom: row.classroom,
           modulo: targetMod,
           cuatrimestre: Number(groupData.group.cuatrimestre) || 1,
@@ -1103,9 +1137,9 @@ export function AcademicManagerGroupPanel({
                   ) : (
                     filteredTeachersList.map((t: any) => {
                       const isChosen = selectedTeacherId === t.id;
-                      const availCount = teacherAvailability.filter(
-                        (av: any) => av.teacherId === t.id && av.isAvailable
-                      ).length;
+                      const tBlocks = teacherAvailability
+                        .filter((av: any) => av.teacherId === t.id && av.isAvailable)
+                        .sort((a: any, b: any) => a.dayOfWeek - b.dayOfWeek);
 
                       return (
                         <button
@@ -1118,32 +1152,85 @@ export function AcademicManagerGroupPanel({
                             );
                             setIsTeacherListOpen(false);
                           }}
-                          className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between transition-colors cursor-pointer ${
+                          className={`w-full text-left px-3 py-2 text-xs flex items-start justify-between gap-2 transition-colors cursor-pointer ${
                             isChosen
                               ? 'bg-[#0088cc] text-white font-bold'
                               : 'hover:bg-blue-50 text-gray-800'
                           }`}
                         >
-                          <span className="uppercase">
-                            {t.firstName} {t.lastName}
-                          </span>
+                          <div className="truncate flex-1">
+                            <span className="uppercase block font-bold">
+                              {t.firstName} {t.lastName}
+                            </span>
+                            {tBlocks.length > 0 && (
+                              <span
+                                className={`text-[10px] block truncate mt-0.5 ${
+                                  isChosen ? 'text-blue-100' : 'text-emerald-700 font-medium'
+                                }`}
+                              >
+                                Disp:{' '}
+                                {tBlocks
+                                  .map(
+                                    (b: any) =>
+                                      `${DAYS_OF_WEEK[b.dayOfWeek]?.slice(0, 3)} ${b.startTime}-${b.endTime}`
+                                  )
+                                  .join(' · ')}
+                              </span>
+                            )}
+                          </div>
                           <span
-                            className={`text-[10px] px-2 py-0.5 rounded-full ${
+                            className={`text-[10px] px-2 py-0.5 rounded-full shrink-0 ${
                               isChosen
                                 ? 'bg-white/20 text-white'
-                                : availCount > 0
+                                : tBlocks.length > 0
                                   ? 'bg-emerald-50 text-emerald-700'
                                   : 'bg-gray-100 text-gray-500'
                             }`}
                           >
-                            {availCount > 0
-                              ? `${availCount} bloques disp.`
+                            {tBlocks.length > 0
+                              ? `${tBlocks.length} bloques disp.`
                               : 'Sin disp.'}
                           </span>
                         </button>
                       );
                     })
                   )}
+                </div>
+              )}
+
+              {/* Resumen visual de los horarios disponibles enviados por el docente elegido */}
+              {selectedTeacherId && (
+                <div className="mt-2 p-2.5 rounded bg-emerald-50 border border-emerald-200 text-xs">
+                  {(() => {
+                    const chosenBlocks = teacherAvailability
+                      .filter(
+                        (av: any) =>
+                          av.teacherId === selectedTeacherId && av.isAvailable
+                      )
+                      .sort((a: any, b: any) => a.dayOfWeek - b.dayOfWeek);
+                    if (chosenBlocks.length === 0) {
+                      return (
+                        <span className="text-amber-700 font-medium">
+                          Este docente aún no ha enviado bloques de disponibilidad desde su Portal Docente.
+                        </span>
+                      );
+                    }
+                    return (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-bold text-emerald-900">
+                          Disponibilidad enviada por el docente:
+                        </span>
+                        {chosenBlocks.map((b: any) => (
+                          <span
+                            key={b.id}
+                            className="px-2 py-0.5 rounded bg-white border border-emerald-300 text-emerald-800 font-bold text-[11px]"
+                          >
+                            {DAYS_OF_WEEK[b.dayOfWeek]} {b.startTime} - {b.endTime}
+                          </span>
+                        ))}
+                      </div>
+                    );
+                  })()}
                 </div>
               )}
             </div>

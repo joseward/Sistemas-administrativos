@@ -32,7 +32,8 @@ export function HeaderUserMenu() {
     window.location.href = '/login';
   };
 
-  const manualHref = pathname?.startsWith('/portal-docente') ? '/manual?role=docente' : '/manual';
+  const isDocenteView = pathname?.startsWith('/portal-docente');
+  const manualHref = isDocenteView ? '/manual?role=docente' : '/manual';
 
   return (
     <div className="relative" ref={dropdownRef}>
@@ -42,7 +43,7 @@ export function HeaderUserMenu() {
       >
         <span className="text-gray-300 hidden md:inline">Sede: <strong className="text-white">Playa del Carmen</strong></span>
         <div className="w-8 h-8 rounded-full bg-[#fdb515] flex items-center justify-center text-[#061266] font-bold shadow-sm">
-          AD
+          {isDocenteView ? 'DO' : 'AD'}
         </div>
         <ChevronDown className="w-3.5 h-3.5 text-gray-300 -ml-2 hidden md:inline" />
       </button>

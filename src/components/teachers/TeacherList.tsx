@@ -14,7 +14,7 @@ import {
   Send,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { MOCK_TEACHERS } from '@/lib/mockData';
+import { MOCK_TEACHERS, DAYS_OF_WEEK } from '@/lib/mockData';
 
 interface Teacher {
   id: string;
@@ -297,9 +297,10 @@ export function TeacherList({ schoolId, onEdit, onDelete }: TeacherListProps) {
                 </tr>
               ) : (
                 filteredTeachers.map(teacher => {
-                  const hasAvail = availability.some(
-                    a => a.teacherId === teacher.id && a.isAvailable
-                  );
+                  const teacherAvailBlocks = availability
+                    .filter(a => a.teacherId === teacher.id && a.isAvailable)
+                    .sort((a, b) => a.dayOfWeek - b.dayOfWeek);
+                  const hasAvail = teacherAvailBlocks.length > 0;
 
                   return (
                     <tr
@@ -313,10 +314,22 @@ export function TeacherList({ schoolId, onEdit, onDelete }: TeacherListProps) {
                       <td className="px-4 py-3 text-gray-700">{teacher.phone || '—'}</td>
                       <td className="px-4 py-3 text-center">
                         {hasAvail ? (
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                            Enviada
-                          </span>
+                          <div className="flex flex-col items-center gap-1">
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                              Enviada ({teacherAvailBlocks.length})
+                            </span>
+                            <div className="flex flex-wrap justify-center gap-1 max-w-[220px]">
+                              {teacherAvailBlocks.map((b: any) => (
+                                <span
+                                  key={b.id}
+                                  className="text-[10px] font-mono bg-gray-100 text-gray-700 px-1.5 py-0.5 rounded border border-gray-200"
+                                >
+                                  {DAYS_OF_WEEK[b.dayOfWeek]?.slice(0, 3)} {b.startTime}-{b.endTime}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
                         ) : (
                           <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200">
                             <AlertCircle className="w-3.5 h-3.5 text-amber-600" />

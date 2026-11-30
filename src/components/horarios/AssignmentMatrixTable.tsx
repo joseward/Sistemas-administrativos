@@ -453,6 +453,64 @@ export function AssignmentMatrixTable({
     return { hasAvailability, conflictingClass };
   };
 
+  // Obtener todos los bloques de disponibilidad que un maestro envió desde su Portal Docente
+  const getTeacherAvailabilityBlocks = (teacherId: string) => {
+    return teacherAvailability
+      .filter(av => av.teacherId === teacherId && av.isAvailable)
+      .sort((a, b) => a.dayOfWeek - b.dayOfWeek || (a.startTime || '').localeCompare(b.startTime || ''));
+  };
+
+  // Calcular un bloque libre de 1h30m dentro de un rango disponible del maestro (evitando choques con otras clases suyas)
+  const findFreeSlotInBlock = (teacherId: string, block: any, currentAssignmentId?: string) => {
+    const [bh, bm] = (block.startTime || '08:00').split(':').map(Number);
+    const [eh, em] = (block.endTime || '13:00').split(':').map(Number);
+    const blockStartMin = bh * 60 + bm;
+    const blockEndMin = eh * 60 + em;
+
+    const teacherDayClasses = assignments.filter(
+      a =>
+        a.teacherId === teacherId &&
+        a.scheduleDay === block.dayOfWeek &&
+        a.id !== currentAssignmentId &&
+        a.startTime &&
+        a.endTime
+    );
+
+    const toMin = (t: string) => {
+      const [h, m] = t.split(':').map(Number);
+      return h * 60 + m;
+    };
+    const toStr = (mins: number) => {
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    };
+
+    // Probar bloques de 90 min (o lo que quepa en el bloque) avanzando de 30 en 30 min
+    const duration = Math.min(90, Math.max(60, blockEndMin - blockStartMin));
+    for (let start = blockStartMin; start + duration <= blockEndMin; start += 30) {
+      const end = start + duration;
+      const hasConflict = teacherDayClasses.some(c => {
+        const cs = toMin(c.startTime);
+        const ce = toMin(c.endTime);
+        return !(end <= cs || start >= ce);
+      });
+      if (!hasConflict) {
+        return {
+          scheduleDay: block.dayOfWeek,
+          startTime: toStr(start),
+          endTime: toStr(end),
+        };
+      }
+    }
+
+    return {
+      scheduleDay: block.dayOfWeek,
+      startTime: block.startTime || '08:00',
+      endTime: block.endTime || '09:30',
+    };
+  };
+
   // Recomendaciones de maestros ordenadas por disponibilidad en ese día/hora
   const getTeacherRecommendations = (item: any) => {
     const activeTeachers = teachers.filter(t => t.contractStatus !== 'inactive');
@@ -463,14 +521,17 @@ export function AssignmentMatrixTable({
           teacher.id,
           item
         );
+        const allBlocks = getTeacherAvailabilityBlocks(teacher.id);
         let score = 0;
         if (hasAvailability) score += 60;
+        else if (allBlocks.length > 0) score += 30;
         if (!conflictingClass) score += 40;
 
         return {
           teacher,
           hasAvailability,
           conflictingClass,
+          allBlocks,
           score,
         };
       })
@@ -857,38 +918,90 @@ export function AssignmentMatrixTable({
                               </div>
                             </td>
 
-                            {/* 2. Profesor (Sincronizado con 2. Grupos y 1. Maestros) */}
+                            {/* 2. Profesor (Sincronizado con 2. Grupos y 1. Maestros + Bloques de Disponibilidad Enviados) */}
                             <td className="py-3 px-3 relative">
                               {isSaving ? (
                                 <span className="text-xs font-bold text-blue-600 animate-pulse">
                                   Guardando horario...
                                 </span>
                               ) : isAssigned ? (
-                                <div className="flex items-center justify-between gap-1.5 bg-blue-50/80 border border-blue-200 rounded px-2.5 py-1.5">
-                                  <span className="font-bold text-gray-900 truncate uppercase">
-                                    {item.assignedTeacher.firstName}{' '}
-                                    {item.assignedTeacher.lastName}
-                                  </span>
-                                  <div className="flex items-center gap-1 shrink-0">
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setOpenSelectorKey(isOpen ? null : item.rowKey)
-                                      }
-                                      className="p-0.5 hover:bg-blue-200/60 rounded text-blue-700 cursor-pointer"
-                                      title="Cambiar profesor"
-                                    >
-                                      <ChevronDown className="w-3.5 h-3.5" />
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleRemoveAssignment(item)}
-                                      className="p-0.5 hover:bg-rose-100 rounded text-rose-500 cursor-pointer"
-                                      title="Quitar profesor"
-                                    >
-                                      <X className="w-3.5 h-3.5" />
-                                    </button>
+                                <div className="space-y-1.5">
+                                  <div className="flex items-center justify-between gap-1.5 bg-blue-50/80 border border-blue-200 rounded px-2.5 py-1.5">
+                                    <span className="font-bold text-gray-900 truncate uppercase">
+                                      {item.assignedTeacher.firstName}{' '}
+                                      {item.assignedTeacher.lastName}
+                                    </span>
+                                    <div className="flex items-center gap-1 shrink-0">
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setOpenSelectorKey(isOpen ? null : item.rowKey)
+                                        }
+                                        className="p-0.5 hover:bg-blue-200/60 rounded text-blue-700 cursor-pointer"
+                                        title="Cambiar profesor"
+                                      >
+                                        <ChevronDown className="w-3.5 h-3.5" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleRemoveAssignment(item)}
+                                        className="p-0.5 hover:bg-rose-100 rounded text-rose-500 cursor-pointer"
+                                        title="Quitar profesor"
+                                      >
+                                        <X className="w-3.5 h-3.5" />
+                                      </button>
+                                    </div>
                                   </div>
+
+                                  {/* Chips de los horarios disponibles enviados por el docente desde su Portal */}
+                                  {(() => {
+                                    const tBlocks = getTeacherAvailabilityBlocks(
+                                      item.assignedTeacher.id
+                                    );
+                                    if (tBlocks.length === 0) {
+                                      return (
+                                        <div className="text-[10px] text-amber-600 font-medium">
+                                          Sin disponibilidad enviada en Portal Docente
+                                        </div>
+                                      );
+                                    }
+                                    return (
+                                      <div className="flex flex-wrap items-center gap-1">
+                                        <span className="text-[10px] font-bold text-gray-500">
+                                          Disp. docente:
+                                        </span>
+                                        {tBlocks.map((b: any) => {
+                                          const isMatchingDay =
+                                            item.scheduleDay === b.dayOfWeek &&
+                                            item.startTime >= b.startTime &&
+                                            item.endTime <= b.endTime;
+                                          return (
+                                            <button
+                                              key={b.id}
+                                              type="button"
+                                              onClick={() => {
+                                                const slot = findFreeSlotInBlock(
+                                                  item.assignedTeacher.id,
+                                                  b,
+                                                  item.existingAssignment?.id
+                                                );
+                                                handleSaveRowField(item, slot);
+                                              }}
+                                              className={`text-[10px] px-1.5 py-0.5 rounded border font-semibold transition-colors cursor-pointer ${
+                                                isMatchingDay
+                                                  ? 'bg-emerald-600 text-white border-emerald-700'
+                                                  : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'
+                                              }`}
+                                              title="Haz clic para acomodar automáticamente esta materia dentro de este bloque disponible del maestro"
+                                            >
+                                              {DAYS_OF_WEEK[b.dayOfWeek]?.slice(0, 3)}{' '}
+                                              {b.startTime}-{b.endTime}
+                                            </button>
+                                          );
+                                        })}
+                                      </div>
+                                    );
+                                  })()}
                                 </div>
                               ) : (
                                 <button
@@ -904,11 +1017,11 @@ export function AssignmentMatrixTable({
                                 </button>
                               )}
 
-                              {/* Dropdown de selección de Profesor con indicador de disponibilidad */}
+                              {/* Dropdown de selección de Profesor con todos sus bloques de disponibilidad */}
                               {isOpen && (
-                                <div className="absolute left-3 top-12 z-50 w-72 bg-white rounded-lg shadow-2xl border border-gray-300 overflow-hidden">
+                                <div className="absolute left-3 top-12 z-50 w-80 bg-white rounded-lg shadow-2xl border border-gray-300 overflow-hidden">
                                   <div className="bg-[#007bff] text-white px-3 py-2 flex items-center justify-between text-xs font-bold">
-                                    <span>Seleccionar Profesor</span>
+                                    <span>Seleccionar Profesor (con Disponibilidad)</span>
                                     <button
                                       type="button"
                                       onClick={() => setOpenSelectorKey(null)}
@@ -917,46 +1030,75 @@ export function AssignmentMatrixTable({
                                       <X className="w-3.5 h-3.5" />
                                     </button>
                                   </div>
-                                  <div className="max-h-56 overflow-y-auto divide-y divide-gray-100">
+                                  <div className="max-h-64 overflow-y-auto divide-y divide-gray-100">
                                     {recommendations.map(
                                       ({
                                         teacher,
                                         hasAvailability,
                                         conflictingClass,
+                                        allBlocks,
                                       }) => (
                                         <button
                                           key={teacher.id}
                                           type="button"
-                                          onClick={() =>
-                                            handleSaveRowField(item, {
-                                              teacherId: teacher.id,
-                                            })
-                                          }
-                                          className="w-full text-left px-3 py-2 hover:bg-blue-50 flex items-center justify-between gap-2 cursor-pointer"
+                                          onClick={() => {
+                                            // Si el maestro tiene bloques disponibles y el día actual no coincide, acomodarlo automáticamente en su primer bloque libre
+                                            if (
+                                              !hasAvailability &&
+                                              allBlocks &&
+                                              allBlocks.length > 0
+                                            ) {
+                                              const autoSlot = findFreeSlotInBlock(
+                                                teacher.id,
+                                                allBlocks[0],
+                                                item.existingAssignment?.id
+                                              );
+                                              handleSaveRowField(item, {
+                                                teacherId: teacher.id,
+                                                ...autoSlot,
+                                              });
+                                            } else {
+                                              handleSaveRowField(item, {
+                                                teacherId: teacher.id,
+                                              });
+                                            }
+                                          }}
+                                          className="w-full text-left px-3 py-2.5 hover:bg-blue-50 flex items-start justify-between gap-2 cursor-pointer"
                                         >
-                                          <div className="truncate">
+                                          <div className="truncate flex-1">
                                             <div className="font-bold text-gray-800 uppercase truncate">
                                               {teacher.firstName} {teacher.lastName}
                                             </div>
-                                            <div className="text-[10px]">
+                                            <div className="text-[10px] mt-0.5">
                                               {conflictingClass ? (
-                                                <span className="text-rose-600 font-semibold">
-                                                  ⚠ Ocupado ({conflictingClass.startTime})
+                                                <span className="text-rose-600 font-semibold block">
+                                                  ⚠ Ocupado el {DAYS_OF_WEEK[item.scheduleDay]} ({conflictingClass.startTime})
                                                 </span>
                                               ) : hasAvailability ? (
-                                                <span className="text-emerald-600 font-semibold">
-                                                  ✓ Disponible en{' '}
-                                                  {DAYS_OF_WEEK[item.scheduleDay]}
+                                                <span className="text-emerald-600 font-semibold block">
+                                                  ✓ Disponible en el horario actual ({DAYS_OF_WEEK[item.scheduleDay]})
+                                                </span>
+                                              ) : null}
+
+                                              {allBlocks && allBlocks.length > 0 ? (
+                                                <span className="text-emerald-700 font-medium block truncate mt-0.5">
+                                                  Disp:{' '}
+                                                  {allBlocks
+                                                    .map(
+                                                      (b: any) =>
+                                                        `${DAYS_OF_WEEK[b.dayOfWeek]?.slice(0, 3)} ${b.startTime}-${b.endTime}`
+                                                    )
+                                                    .join(' · ')}
                                                 </span>
                                               ) : (
-                                                <span className="text-gray-400">
-                                                  Sin disp. marcada ese día
+                                                <span className="text-gray-400 block">
+                                                  Sin disponibilidad enviada en Portal
                                                 </span>
                                               )}
                                             </div>
                                           </div>
                                           {item.assignedTeacher?.id === teacher.id && (
-                                            <Check className="w-4 h-4 text-[#007bff] shrink-0" />
+                                            <Check className="w-4 h-4 text-[#007bff] shrink-0 mt-1" />
                                           )}
                                         </button>
                                       )
@@ -989,6 +1131,7 @@ export function AssignmentMatrixTable({
                             <td className="py-3 px-2.5">
                               <div className="flex items-center gap-1">
                                 <input
+                                  key={`start_${item.rowKey}_${item.startTime}`}
                                   type="time"
                                   defaultValue={item.startTime}
                                   onBlur={e => {
@@ -1002,6 +1145,7 @@ export function AssignmentMatrixTable({
                                 />
                                 <span className="text-gray-400">-</span>
                                 <input
+                                  key={`end_${item.rowKey}_${item.endTime}`}
                                   type="time"
                                   defaultValue={item.endTime}
                                   onBlur={e => {

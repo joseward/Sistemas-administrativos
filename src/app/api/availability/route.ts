@@ -50,8 +50,8 @@ export async function POST(request: NextRequest) {
     }
 
     if (payload.role === 'docente') {
-      const teacher = await prisma.teacher.findUnique({
-        where: { email: payload.email as string }
+      const teacher = await prisma.teacher.findFirst({
+        where: { email: { equals: (payload.email as string).trim(), mode: 'insensitive' } }
       });
       if (!teacher || teacher.id !== teacherId) {
         return NextResponse.json({ success: false, error: 'No tienes permiso para modificar a este maestro' }, { status: 403 });
