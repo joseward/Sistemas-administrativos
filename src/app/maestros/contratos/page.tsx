@@ -167,8 +167,83 @@ export default function ContratosPage() {
     }
   }, [printMode]);
 
+  //Helper para consolidar clases fusionadas en una sola fila de contrato
+  const consolidateContractItems = (rawItems: any[]) => {
+    const fusionMap = new Map<string, any[]>();
+    const standalone: any[][] = [];
+
+    rawItems.forEach(item => {
+      if (item.fusionGroupId) {
+        if (!fusionMap.has(item.fusionGroupId)) fusionMap.set(item.fusionGroupId, []);
+        fusionMap.get(item.fusionGroupId)!.push(item);
+      } else {
+        standalone.push([item]);
+      }
+    });
+
+    return [...standalone, ...Array.from(fusionMap.values())].map(groupList => {
+      const first = groupList[0];
+      const combinedGroups = groupList
+        .map(g => `${g.group?.career?.name || ''} ${g.group?.name || ''}`.trim())
+        .filter(Boolean)
+        .join(' / ');
+      return {
+        ...first,
+        combinedGroupLabel:
+          groupList.length > 1
+            ? `${combinedGroups} (CLASE FUSIONADA)`
+            : combinedGroups || 'GRUPO DESCONOCIDO',
+      };
+    });
+  };
+
+  // Plantillas rápidas de fechas por cuatrimestre (Automatización en 1 clic)
+  const applyPeriodPreset = (preset: '1' | '2' | '3') => {
+    if (preset === '1') {
+      setContractConfig(prev => ({
+        ...prev,
+        cuatrimestre: '1ER CUATRIMESTRE (ENE-ABR)',
+        mod1Start:
+          '06, 07 Y 08 DE ENERO - ENTRE SEMANA\n10 DE ENERO - SÁBADOS\n11 DE ENERO - DOMINGOS',
+        mod1End:
+          '24, 25 Y 26 DE FEBRERO - ENTRE SEMANA\n28 DE FEBRERO - SÁBADOS\n01 DE MARZO - DOMINGOS',
+        mod2Start:
+          '03, 04 Y 05 DE MARZO - ENTRE SEMANA\n07 DE MARZO - SÁBADOS\n08 DE MARZO - DOMINGOS',
+        mod2End:
+          '21, 22 Y 23 DE ABRIL - ENTRE SEMANA\n25 DE ABRIL - SÁBADOS\n26 DE ABRIL - DOMINGOS',
+      }));
+    } else if (preset === '2') {
+      setContractConfig(prev => ({
+        ...prev,
+        cuatrimestre: '2DO CUATRIMESTRE (MAY-AGO)',
+        mod1Start:
+          '05, 06 Y 07 DE MAYO - ENTRE SEMANA\n09 DE MAYO - SÁBADOS\n10 DE MAYO - DOMINGOS',
+        mod1End:
+          '23, 24 Y 25 DE JUNIO - ENTRE SEMANA\n27 DE JUNIO - SÁBADOS\n28 DE JUNIO - DOMINGOS',
+        mod2Start:
+          '30 DE JUNIO, 01 Y 02 DE JULIO - ENTRE SEMANA\n04 DE JULIO - SÁBADOS\n05 DE JULIO - DOMINGOS',
+        mod2End:
+          '18, 19 Y 20 DE AGOSTO - ENTRE SEMANA\n22 DE AGOSTO - SÁBADOS\n23 DE AGOSTO - DOMINGOS',
+      }));
+    } else {
+      setContractConfig(prev => ({
+        ...prev,
+        cuatrimestre: '3ER CUATRIMESTRE (SEP-DIC)',
+        mod1Start:
+          '01, 02 Y 03 DE SEPTIEMBRE - ENTRE SEMANA\n05 DE SEPTIEMBRE - SÁBADOS\n06 DE SEPTIEMBRE - DOMINGOS',
+        mod1End:
+          '20, 21 Y 22 DE OCTUBRE - ENTRE SEMANA\n24 DE OCTUBRE - SÁBADOS\n25 DE OCTUBRE - DOMINGOS',
+        mod2Start:
+          '27, 28 Y 29 DE OCTUBRE - ENTRE SEMANA\n31 DE OCTUBRE - SÁBADOS\n01 DE NOVIEMBRE - DOMINGOS',
+        mod2End:
+          '15, 16 Y 17 DE DICIEMBRE - ENTRE SEMANA\n19 DE DICIEMBRE - SÁBADOS\n20 DE DICIEMBRE - DOMINGOS',
+      }));
+    }
+  };
+
   // Helper para renderizar la tabla de materias de un módulo con alineación perfecta por fila
-  const renderModuleTable = (items: any[]) => {
+  const renderModuleTable = (rawItems: any[]) => {
+    const items = consolidateContractItems(rawItems);
     if (items.length === 0) {
       return (
         <table className="w-full border-collapse border border-gray-800 text-xs mb-4">
@@ -202,14 +277,12 @@ export default function ContratosPage() {
               ? `${dayText} DE ${a.startTime} - ${a.endTime}`
               : (dayText !== 'SIN DÍA' ? `${dayText} (HORARIO PENDIENTE)` : 'HORARIO POR DEFINIR');
             const classroomText = a.classroom ? ` (AULA: ${a.classroom})` : '';
-            const careerName = a.group?.career?.name || '';
-            const groupName = a.group?.name || 'GRUPO DESCONOCIDO';
 
             return (
               <tr key={i} className="hover:bg-gray-50/50">
                 <td className="border border-gray-800 p-2 align-middle font-medium uppercase">{subjectName}</td>
                 <td className="border border-gray-800 p-2 align-middle uppercase">{timeText}{classroomText}</td>
-                <td className="border border-gray-800 p-2 align-middle uppercase">{careerName} {groupName}</td>
+                <td className="border border-gray-800 p-2 align-middle uppercase">{a.combinedGroupLabel}</td>
               </tr>
             );
           })}
@@ -322,18 +395,21 @@ export default function ContratosPage() {
           <div className="bg-white rounded-lg shadow-md p-6 mb-8 border border-gray-200">
             <div className="flex items-end gap-6">
               <div className="flex-1">
-                <label className="block text-sm font-semibold text-gray-700 mb-2">Seleccionar Docente</label>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Seleccionar Docente (Sincronizado con 1. Maestros)</label>
                 <select
                   value={selectedTeacherId}
                   onChange={(e) => setSelectedTeacherId(e.target.value)}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900 bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent font-medium"
                 >
                   <option value="">-- Elija un docente --</option>
-                  {teachersWithAssignments.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.firstName} {t.lastName} ({assignments.filter(a => a.teacherId === t.id).length} materias)
-                    </option>
-                  ))}
+                  {teachers.map((t) => {
+                    const count = assignments.filter(a => a.teacherId === t.id).length;
+                    return (
+                      <option key={t.id} value={t.id}>
+                        {t.firstName} {t.lastName} ({count} {count === 1 ? 'materia asignada' : 'materias asignadas'})
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
               <div className="flex gap-3">
@@ -370,7 +446,33 @@ export default function ContratosPage() {
               </div>
             
               <div className="mb-6">
-                <label className="block text-sm font-semibold text-gray-700 mb-2">Título del Cuatrimestre</label>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <label className="block text-sm font-semibold text-gray-700">Título del Cuatrimestre</label>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-xs text-gray-500 font-medium">Autocompletar periodo:</span>
+                    <button
+                      type="button"
+                      onClick={() => applyPeriodPreset('1')}
+                      className="px-2.5 py-1 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold cursor-pointer"
+                    >
+                      1° Ene-Abr
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => applyPeriodPreset('2')}
+                      className="px-2.5 py-1 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold cursor-pointer"
+                    >
+                      2° May-Ago
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => applyPeriodPreset('3')}
+                      className="px-2.5 py-1 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold cursor-pointer"
+                    >
+                      3° Sep-Dic
+                    </button>
+                  </div>
+                </div>
                 <input
                   type="text"
                   value={contractConfig.cuatrimestre}

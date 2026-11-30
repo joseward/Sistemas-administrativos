@@ -24,6 +24,8 @@ export async function PUT(
       dataToUpdate.password = await bcrypt.hash(password, 10);
     }
 
+    const existingUser = await prisma.user.findUnique({ where: { id } });
+
     const updatedUser = await prisma.user.update({
       where: { id },
       data: dataToUpdate,
@@ -36,6 +38,28 @@ export async function PUT(
         status: true,
       },
     });
+
+    // Sincronizar cambios con la tabla Teacher si el usuario es docente
+    if (existingUser && (existingUser.role === 'docente' || updatedUser.role === 'docente')) {
+      try {
+        const teacher = await prisma.teacher.findFirst({
+          where: { email: { equals: existingUser.email, mode: 'insensitive' } },
+        });
+        if (teacher) {
+          await prisma.teacher.update({
+            where: { id: teacher.id },
+            data: {
+              email: updatedUser.email,
+              firstName: updatedUser.firstName || teacher.firstName,
+              lastName: updatedUser.lastName ?? teacher.lastName,
+              contractStatus: updatedUser.status === 'active' ? 'active' : 'inactive',
+            },
+          });
+        }
+      } catch (syncErr) {
+        console.warn('Error syncing teacher on user PUT:', syncErr);
+      }
+    }
 
     return NextResponse.json(updatedUser);
   } catch (error) {
@@ -50,9 +74,25 @@ export async function DELETE(
 ) {
   try {
     const id = params.id;
+    const existingUser = await prisma.user.findUnique({ where: { id } });
+
     await prisma.user.delete({
       where: { id },
     });
+
+    if (existingUser && existingUser.role === 'docente') {
+      try {
+        const teacher = await prisma.teacher.findFirst({
+          where: { email: { equals: existingUser.email, mode: 'insensitive' } },
+        });
+        if (teacher) {
+          await prisma.teacher.delete({ where: { id: teacher.id } });
+        }
+      } catch (syncErr) {
+        console.warn('Error deleting teacher on user DELETE:', syncErr);
+      }
+    }
+
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Error deleting user:', error);

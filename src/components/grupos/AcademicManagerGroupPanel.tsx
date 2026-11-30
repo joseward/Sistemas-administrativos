@@ -82,6 +82,7 @@ export function AcademicManagerGroupPanel({
   // Tutor del grupo (guardado en localStorage por groupId para persistencia inmediata)
   const [tutorName, setTutorName] = useState('');
   const [tutorSavedMsg, setTutorSavedMsg] = useState(false);
+  const [isTutorListOpen, setIsTutorListOpen] = useState(false);
 
   // Estado para el modo 'assign' (Foto 2)
   const [selectedTeacherId, setSelectedTeacherId] = useState('');
@@ -215,13 +216,16 @@ export function AcademicManagerGroupPanel({
   const primaryTemplate =
     groupData?.modules?.[1]?.template || groupData?.modules?.[2]?.template || null;
 
-  // Materias del catálogo de esta carrera que aún no están en el grupo
+  // Materias del catálogo de esta carrera que aún no están en el grupo (o todas las del catálogo si la carrera aún no tiene materias propias)
   const unaddedCatalogSubjects = useMemo(() => {
     if (!groupData) return [];
     const existingIds = new Set(allGroupSubjectItems.map(i => i.subjectId));
-    return subjects.filter(
+    const careerSubjs = subjects.filter(
       (s: any) => s.careerId === groupData.group.careerId && !existingIds.has(s.id)
     );
+    return careerSubjs.length > 0
+      ? careerSubjs
+      : subjects.filter((s: any) => !existingIds.has(s.id));
   }, [groupData, allGroupSubjectItems, subjects]);
 
   // Preparar el formulario "Asignar" (Foto 2) al hacer clic en el botón naranja "Asignar"
@@ -719,33 +723,71 @@ export function AcademicManagerGroupPanel({
       {/* =================================================================== */}
       {panelMode === 'overview' && (
         <div className="space-y-6">
-          {/* Tutor del Grupo (Idéntico a Foto 4) */}
+          {/* Tutor del Grupo (Idéntico a Foto 4, sincronizado con 1. Maestros) */}
           <div className="space-y-3">
             <p className="text-xs text-gray-600">
               Ingresa el nombre del profesor que fungirá como tutor del grupo seleccionado.
             </p>
             <div className="flex flex-col items-center justify-center">
-              <div className="w-full max-w-xs">
+              <div className="w-full max-w-xs relative">
                 <label className="block text-xs font-bold text-gray-700 mb-1">
                   Tutor del grupo
                 </label>
                 <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    list={`tutores-list-${groupData.groupId}`}
-                    value={tutorName}
-                    onChange={e => setTutorName(e.target.value)}
-                    placeholder="Nombre del profesor tutor..."
-                    className="w-full border border-gray-300 rounded px-3 py-1.5 text-xs text-gray-800 focus:border-[#007bff] focus:outline-none"
-                  />
-                  <datalist id={`tutores-list-${groupData.groupId}`}>
-                    {teachers.map((t: any) => (
-                      <option
-                        key={t.id}
-                        value={`${t.firstName} ${t.lastName}`}
-                      />
-                    ))}
-                  </datalist>
+                  <div className="relative flex-1">
+                    <input
+                      type="text"
+                      value={tutorName}
+                      onFocus={() => setIsTutorListOpen(true)}
+                      onBlur={() => setTimeout(() => setIsTutorListOpen(false), 180)}
+                      onChange={e => {
+                        setTutorName(e.target.value);
+                        setIsTutorListOpen(true);
+                      }}
+                      placeholder="Nombre del profesor tutor..."
+                      className="w-full border border-gray-300 rounded px-3 py-1.5 text-xs text-gray-800 bg-white focus:border-[#007bff] focus:outline-none uppercase"
+                    />
+                    {isTutorListOpen && (
+                      <div className="absolute left-0 right-0 top-full mt-0.5 bg-white border border-gray-300 rounded shadow-xl z-50 max-h-44 overflow-y-auto divide-y divide-gray-100">
+                        {teachers
+                          .filter((t: any) =>
+                            `${t.firstName} ${t.lastName}`
+                              .toLowerCase()
+                              .includes(tutorName.trim().toLowerCase())
+                          )
+                          .map((t: any) => {
+                            const fullName = `${t.firstName} ${t.lastName}`.toUpperCase();
+                            return (
+                              <button
+                                key={t.id}
+                                type="button"
+                                onMouseDown={e => {
+                                  e.preventDefault();
+                                  setTutorName(fullName);
+                                  setIsTutorListOpen(false);
+                                  if (typeof window !== 'undefined' && groupData?.groupId) {
+                                    localStorage.setItem(
+                                      `aztlan_tutor_${groupData.groupId}`,
+                                      fullName
+                                    );
+                                    setTutorSavedMsg(true);
+                                    setTimeout(() => setTutorSavedMsg(false), 2000);
+                                  }
+                                }}
+                                className="w-full text-left px-3 py-2 text-xs text-gray-800 hover:bg-[#0088cc] hover:text-white uppercase transition-colors cursor-pointer"
+                              >
+                                {fullName}
+                              </button>
+                            );
+                          })}
+                        {teachers.length === 0 && (
+                          <div className="p-2.5 text-xs text-gray-400 text-center">
+                            No hay maestros registrados en 1. Maestros
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
                   <button
                     type="button"
                     onClick={handleSaveTutor}
@@ -792,9 +834,26 @@ export function AcademicManagerGroupPanel({
                     <tr>
                       <td
                         colSpan={2}
-                        className="py-4 px-3 text-center text-gray-400 italic"
+                        className="py-4 px-3 text-center text-gray-500"
                       >
-                        Todas las materias de este grupo ya cuentan con profesor asignado.
+                        {allGroupSubjectItems.length === 0 ? (
+                          <div className="space-y-2">
+                            <p className="text-xs text-gray-500">
+                              Este grupo aún no tiene materias cargadas en su plantilla.
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => setIsAddingCatalogSubject(true)}
+                              className="px-3 py-1 rounded bg-[#007bff] text-white text-xs font-semibold cursor-pointer"
+                            >
+                              + Cargar materia del catálogo a este grupo
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="italic text-emerald-700 font-medium">
+                            ✓ Todas las materias de este grupo ya cuentan con profesor asignado.
+                          </span>
+                        )}
                       </td>
                     </tr>
                   ) : (

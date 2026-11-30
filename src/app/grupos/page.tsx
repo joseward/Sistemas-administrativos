@@ -259,8 +259,31 @@ export default function GruposPage() {
       }
     });
 
-    // Poblar asignaciones de cada módulo
+    // Poblar asignaciones de cada módulo (con respaldo automático de materias de la carrera si el grupo aún no tenía plantilla)
     grouped.forEach(groupData => {
+      if (!groupData.modules[1].template && !groupData.modules[2].template) {
+        const careerSubjs = subjects.filter(
+          (s: any) => s.careerId === groupData.group.careerId
+        );
+        const gradeSubjs = careerSubjs.filter(
+          (s: any) => s.cuatrimestre === groupData.group.cuatrimestre
+        );
+        const fallbackIds = (
+          gradeSubjs.length > 0 ? gradeSubjs : careerSubjs
+        )
+          .slice(0, 4)
+          .map((s: any) => s.id);
+
+        groupData.modules[1].template = {
+          id: '',
+          groupId: groupData.groupId,
+          modulo: 1,
+          turno: groupData.group.modality || 'MATUTINO',
+          classroom: 'A1',
+          subjectIds: fallbackIds,
+        };
+      }
+
       [1, 2].forEach(modNum => {
         const modEntry = groupData.modules[modNum as 1 | 2];
         if (!modEntry.template) return;
@@ -280,7 +303,7 @@ export default function GruposPage() {
             modEntry.assignments.push(assignment);
           } else {
             modEntry.assignments.push({
-              id: `unassigned-${tpl.id}-${subjectId}`,
+              id: `unassigned-${tpl.id || groupData.groupId}-${subjectId}`,
               subjectId,
               teacherId: null,
               groupId: tpl.groupId,
@@ -305,7 +328,7 @@ export default function GruposPage() {
     }
 
     return result;
-  }, [templates, assignments, filters.academicYear, filters.careerId, filters.modulo, groups, careers, cuatrimestres]);
+  }, [templates, assignments, filters.academicYear, filters.careerId, filters.modulo, groups, careers, cuatrimestres, subjects]);
 
   // Conteo de grupos por Grado (1° a 10°) para la Columna 1
   const groupCountByGrade = useMemo(() => {

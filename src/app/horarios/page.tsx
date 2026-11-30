@@ -445,7 +445,7 @@ function HorariosContent() {
       body: JSON.stringify(preview)
     })
     .catch(console.error)
-    .finally(() => refreshData());
+    .finally(() => reloadScheduleData());
   };
 
   const getSuggestedTeachers = () => {
@@ -1099,7 +1099,7 @@ function HorariosContent() {
                                                         method: 'POST',
                                                         headers: { 'Content-Type': 'application/json' },
                                                         body: JSON.stringify(preview)
-                                                      }).catch(console.error).finally(() => refreshData());
+                                                      }).catch(console.error).finally(() => reloadScheduleData());
                                                     } else {
                                                       const newAsg = assignments.filter(x => x.id !== a.id);
                                                       setAssignments(newAsg);
@@ -1158,7 +1158,7 @@ function HorariosContent() {
                                                   method: 'POST',
                                                   headers: { 'Content-Type': 'application/json' },
                                                   body: JSON.stringify(preview)
-                                                }).catch(console.error).finally(() => refreshData());
+                                                }).catch(console.error).finally(() => reloadScheduleData());
                                               } else {
                                                 const newAsg = assignments.filter(x => x.id !== a.id);
                                                 setAssignments(newAsg);
@@ -1396,6 +1396,7 @@ function HorariosContent() {
         assignments={assignments.filter(a => printTargetId ? a.groupId === printTargetId : (filterGroup ? a.groupId === filterGroup : true))} 
         teachers={teachers}
         subjects={subjects.length > 0 ? subjects : MOCK_SUBJECTS}
+        groups={groups}
         isCapturing={isCapturing && printMode === 'groups'} 
       />
     )}
@@ -1404,6 +1405,7 @@ function HorariosContent() {
         assignments={assignments.filter(a => printTargetId ? a.teacherId === printTargetId : (filterTeacher ? a.teacherId === filterTeacher : true))} 
         teachers={teachers}
         subjects={subjects.length > 0 ? subjects : MOCK_SUBJECTS}
+        groups={groups}
         isCapturing={isCapturing && printMode === 'teachers'} 
       />
     )}

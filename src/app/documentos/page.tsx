@@ -1,18 +1,14 @@
-import { PrismaClient } from '@prisma/client';
+import prisma from '@/lib/prisma';
 import Link from 'next/link';
 import { DocumentManagement } from '@/components/documentos/DocumentManagement';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-const prisma = new PrismaClient();
 const REQUIRED_DOCS = 10;
 
 export default async function DocumentosPage() {
   const teachers = await prisma.teacher.findMany({
-    where: {
-      contractStatus: { in: ['active', 'pending'] }
-    },
     include: {
       documents: true
     },

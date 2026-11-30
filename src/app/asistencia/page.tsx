@@ -15,9 +15,39 @@ const DAYS_OF_WEEK: Record<number, string> = {
   6: 'Domingo'
 };
 
+const consolidateAttendanceItems = (rawItems: any[]) => {
+  const fusionMap = new Map<string, any[]>();
+  const standalone: any[][] = [];
+
+  rawItems.forEach(item => {
+    if (item.fusionGroupId) {
+      if (!fusionMap.has(item.fusionGroupId)) fusionMap.set(item.fusionGroupId, []);
+      fusionMap.get(item.fusionGroupId)!.push(item);
+    } else {
+      standalone.push([item]);
+    }
+  });
+
+  return [...standalone, ...Array.from(fusionMap.values())].map(groupList => {
+    const first = groupList[0];
+    const combinedGroups = groupList
+      .map(g => `${g.group?.career?.name || ''} - ${g.group?.name || ''}`.trim())
+      .filter(Boolean)
+      .join(' / ');
+    return {
+      ...first,
+      combinedGroupLabel:
+        groupList.length > 1
+          ? `${combinedGroups} (CLASE FUSIONADA)`
+          : combinedGroups,
+    };
+  });
+};
+
 const TeacherAttendanceSheet = ({ teacher, assignments, selectedDate, isLast = true }: { teacher: any, assignments: any[], selectedDate: string, isLast?: boolean }) => {
   // Ajustar la fecha para evitar el desfase por zona horaria agregando T12:00:00
   const dateObj = new Date(selectedDate + 'T12:00:00');
+  const consolidated = consolidateAttendanceItems(assignments);
   
   return (
     <div className={`bg-white rounded-lg shadow-lg p-8 print:shadow-none print:p-0 ${!isLast ? 'print:break-after-page' : ''} mb-8`}>
@@ -50,26 +80,25 @@ const TeacherAttendanceSheet = ({ teacher, assignments, selectedDate, isLast = t
             <tr className="bg-gray-100 print:bg-gray-100">
               <th className="border border-gray-400 px-3 py-2 w-12 text-center">No.</th>
               <th className="border border-gray-400 px-3 py-2 text-left">Materia / Grupo</th>
-              <th className="border border-gray-400 px-3 py-2 w-48 text-center">Horario de la Materia</th>
+              <th className="border border-gray-400 px-3 py-2 w-44 text-center">Horario y Aula</th>
               <th className="border border-gray-400 px-3 py-2 w-24 text-center">Asistencia</th>
               <th className="border border-gray-400 px-3 py-2 w-48 text-center">Firma del Docente</th>
             </tr>
           </thead>
           <tbody>
-            {assignments.map((assignment, idx) => {
+            {consolidated.map((assignment, idx) => {
               const subjectName = assignment.subject?.name || 'Materia desconocida';
-              const groupName = assignment.group?.name || '';
-              const careerName = assignment.group?.career?.name || '';
               return (
                 <tr key={assignment.id} className="print:break-inside-avoid">
                   <td className="border border-gray-400 px-3 py-4 text-center">{idx + 1}</td>
                   <td className="border border-gray-400 px-3 py-4 uppercase">
-                    <div className="font-bold">{subjectName}</div>
-                    <div className="text-xs text-gray-600 mt-1">{careerName} - {groupName}</div>
+                    <div className="font-bold">{subjectName} <span className="text-xs font-normal text-gray-500">(Mód. {assignment.modulo || 1})</span></div>
+                    <div className="text-xs text-gray-600 mt-1">{assignment.combinedGroupLabel}</div>
                   </td>
                   <td className="border border-gray-400 px-3 py-4 text-center text-gray-800 uppercase">
-                    {assignment.scheduleDay != null ? DAYS_OF_WEEK[assignment.scheduleDay] : '---'}<br/>
+                    {assignment.scheduleDay != null && assignment.scheduleDay >= 0 ? DAYS_OF_WEEK[assignment.scheduleDay] : '---'}<br/>
                     {assignment.startTime && assignment.endTime ? `${assignment.startTime} a ${assignment.endTime} hrs.` : '---'}
+                    {assignment.classroom && <div className="text-xs font-bold text-gray-700 mt-0.5">Aula: {assignment.classroom}</div>}
                   </td>
                   <td className="border border-gray-400 px-3 py-4 text-center">
                      <div className="w-6 h-6 border-2 border-gray-400 mx-auto rounded-sm print:border-black"></div>

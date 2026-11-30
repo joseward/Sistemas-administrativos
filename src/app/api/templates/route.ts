@@ -26,6 +26,68 @@ export async function GET(request: Request) {
     const groupId = searchParams.get('groupId');
     const modulo = searchParams.get('modulo');
 
+    // Auto-sincronizar grupos existentes que aún no tengan plantilla (GroupTemplate)
+    if (!groupId && !modulo) {
+      try {
+        const [allGroups, existingTpls, allSubjects] = await Promise.all([
+          prisma.group.findMany(),
+          prisma.groupTemplate.findMany({
+            include: { subjects: true },
+          }),
+          prisma.subject.findMany(),
+        ]);
+
+        const groupsWithTpl = new Set(existingTpls.map(t => t.groupId));
+
+        for (const grp of allGroups) {
+          const careerSubjs = allSubjects.filter(s => s.careerId === grp.careerId);
+          const gradeSubjs = careerSubjs.filter(
+            s => s.cuatrimestre === grp.cuatrimestre
+          );
+          const defaultSubjs = (
+            gradeSubjs.length > 0 ? gradeSubjs : careerSubjs
+          ).slice(0, 4);
+
+          if (!groupsWithTpl.has(grp.id)) {
+            await prisma.groupTemplate.create({
+              data: {
+                groupId: grp.id,
+                modulo: 1,
+                turno: grp.modality || 'MATUTINO',
+                classroom: 'A1',
+                subjects:
+                  defaultSubjs.length > 0
+                    ? {
+                        create: defaultSubjs.map(s => ({
+                          subject: { connect: { id: s.id } },
+                        })),
+                      }
+                    : undefined,
+              },
+            });
+          } else {
+            // Si el grupo tiene una sola plantilla vacía (0 materias) y el catálogo sí tiene materias para esa carrera, poblarlas
+            const grpTpls = existingTpls.filter(t => t.groupId === grp.id);
+            const hasAnySubject = grpTpls.some(t => t.subjects.length > 0);
+            if (!hasAnySubject && defaultSubjs.length > 0 && grpTpls[0]) {
+              await prisma.groupTemplate.update({
+                where: { id: grpTpls[0].id },
+                data: {
+                  subjects: {
+                    create: defaultSubjs.map(s => ({
+                      subject: { connect: { id: s.id } },
+                    })),
+                  },
+                },
+              });
+            }
+          }
+        }
+      } catch (syncErr) {
+        console.warn('Auto-sync group templates warning:', syncErr);
+      }
+    }
+
     const where: any = {};
     if (groupId) where.groupId = groupId;
     if (modulo) where.modulo = parseInt(modulo);

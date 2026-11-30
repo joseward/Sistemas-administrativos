@@ -10,6 +10,46 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     const schoolId = searchParams.get('schoolId');
 
+    // Sincronizar automáticamente usuarios con rol 'docente' que aún no tengan ficha en Teacher
+    try {
+      const docenteUsers = await prisma.user.findMany({
+        where: { role: 'docente' },
+      });
+      if (docenteUsers.length > 0) {
+        const existingTeachers = await prisma.teacher.findMany({
+          select: { email: true },
+        });
+        const existingEmails = new Set(
+          existingTeachers.map(t => t.email.trim().toLowerCase())
+        );
+        const missingUsers = docenteUsers.filter(
+          u => u.email && !existingEmails.has(u.email.trim().toLowerCase())
+        );
+
+        if (missingUsers.length > 0) {
+          let school = await prisma.school.findFirst();
+          if (!school) {
+            school = await prisma.school.create({
+              data: { name: 'Universidad Aztlán' },
+            });
+          }
+          for (const u of missingUsers) {
+            await prisma.teacher.create({
+              data: {
+                schoolId: school.id,
+                firstName: u.firstName || u.email.split('@')[0],
+                lastName: u.lastName || '',
+                email: u.email.trim(),
+                contractStatus: u.status === 'active' ? 'active' : 'inactive',
+              },
+            });
+          }
+        }
+      }
+    } catch (syncErr) {
+      console.warn('Auto-sync teacher users warning:', syncErr);
+    }
+
     const teachers = await prisma.teacher.findMany({
       where: schoolId ? { schoolId } : undefined,
       orderBy: { createdAt: 'desc' },
