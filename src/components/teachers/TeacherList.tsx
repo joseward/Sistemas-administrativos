@@ -73,9 +73,9 @@ export function TeacherList({ schoolId, onEdit, onDelete }: TeacherListProps) {
     fetchTeachers();
   }, [currentPage]);
 
-  // Cargar disponibilidad para mostrar estado y permitir recordatorios rápidos
+  // Cargar disponibilidad para mostrar estado y permitir recordatorios rápidos (en vivo sin caché)
   useEffect(() => {
-    fetch('/api/availability')
+    fetch(`/api/availability?t=${Date.now()}`, { cache: 'no-store' })
       .then(res => res.json())
       .then(data => {
         if (data.success && Array.isArray(data.data)) {
@@ -204,11 +204,11 @@ export function TeacherList({ schoolId, onEdit, onDelete }: TeacherListProps) {
 
     if (!matchesSearch) return false;
 
-    // Filtro adicional desde URL
+    // Filtro adicional desde URL (sincronizado con tarjeta amarilla "Sin Disponibilidad" del Dashboard)
     if (filterParam === 'missing_availability') {
-      if (teacher.contractStatus !== 'active') return false;
+      if (teacher.contractStatus === 'inactive') return false;
       const hasAvailability = availability.some(
-        a => a.teacherId === teacher.id && a.isAvailable
+        a => a.teacherId === teacher.id && a.isAvailable !== false
       );
       if (hasAvailability) return false;
     }

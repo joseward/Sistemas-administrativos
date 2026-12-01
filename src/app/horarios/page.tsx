@@ -88,12 +88,14 @@ function HorariosContent() {
   }, [subjects]);
 
   const reloadScheduleData = () => {
+    const ts = Date.now();
+    const opts: RequestInit = { cache: 'no-store' };
     Promise.all([
-      fetch('/api/assignments').then(res => res.json()),
-      fetch('/api/availability').then(res => res.json()),
-      fetch('/api/subjects').then(res => res.json()),
-      fetch('/api/templates').then(res => res.json()),
-      fetch('/api/groups').then(res => res.json())
+      fetch(`/api/assignments?t=${ts}`, opts).then(res => res.json()),
+      fetch(`/api/availability?t=${ts}`, opts).then(res => res.json()),
+      fetch(`/api/subjects?t=${ts}`, opts).then(res => res.json()),
+      fetch(`/api/templates?t=${ts}`, opts).then(res => res.json()),
+      fetch(`/api/groups?t=${ts}`, opts).then(res => res.json())
     ])
     .then(([assignmentsRes, availabilityRes, subjectsData, templatesRes, groupsData]) => {
       if (Array.isArray(subjectsData)) setSubjects(subjectsData);
@@ -173,7 +175,9 @@ function HorariosContent() {
   }, [assignments, groups, dbTemplates, subjects]);
 
   useEffect(() => {
-    fetch('/api/teachers')
+    const ts = Date.now();
+    const opts: RequestInit = { cache: 'no-store' };
+    fetch(`/api/teachers?t=${ts}`, opts)
       .then(res => res.json())
       .then(data => {
         if (data.success) {
@@ -184,11 +188,11 @@ function HorariosContent() {
       .finally(() => setLoadingTeachers(false));
 
     Promise.all([
-      fetch('/api/assignments').then(res => res.json()),
-      fetch('/api/availability').then(res => res.json()),
-      fetch('/api/subjects').then(res => res.json()),
-      fetch('/api/templates').then(res => res.json()),
-      fetch('/api/groups').then(res => res.json())
+      fetch(`/api/assignments?t=${ts}`, opts).then(res => res.json()),
+      fetch(`/api/availability?t=${ts}`, opts).then(res => res.json()),
+      fetch(`/api/subjects?t=${ts}`, opts).then(res => res.json()),
+      fetch(`/api/templates?t=${ts}`, opts).then(res => res.json()),
+      fetch(`/api/groups?t=${ts}`, opts).then(res => res.json())
     ])
     .then(([assignmentsRes, availabilityRes, subjectsData, templatesRes, groupsData]) => {
       if (Array.isArray(subjectsData)) setSubjects(subjectsData);

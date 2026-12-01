@@ -169,13 +169,26 @@ export function AssignmentMatrixTable({
       });
   }, [groups, templates, assignments, subjects, selectedCareer]);
 
-  // Aplanar todas las materias de TODOS los grupos para la matriz de horarios
+  // Aplanar todas las materias de TODOS los grupos para la matriz de horarios (deduplicadas y sincronizadas con el Dashboard)
   const matrixItems = useMemo(() => {
     const list: any[] = [];
+    const seenGroupSubject = new Set<string>();
 
     groups.forEach(group => {
       const careerName = group.career?.name || group.carrera || 'Sin Carrera';
-      const groupTemplates = templates.filter(t => t.groupId === group.id);
+
+      // Deduplicar plantillas por módulo para este grupo
+      const tplByMod = new Map<number, any>();
+      templates
+        .filter(t => t.groupId === group.id)
+        .forEach(t => {
+          const m = t.modulo === 2 ? 2 : 1;
+          const prev = tplByMod.get(m);
+          if (!prev || (t.subjectIds?.length || 0) > (prev.subjectIds?.length || 0)) {
+            tplByMod.set(m, t);
+          }
+        });
+      const groupTemplates = Array.from(tplByMod.values());
 
       // Si el grupo tiene plantillas, usarlas; si no tiene plantilla aún, construir una virtual con las materias de su carrera
       const effectiveTemplates =
@@ -203,16 +216,29 @@ export function AssignmentMatrixTable({
         const subjectIds = tpl.subjectIds || [];
 
         subjectIds.forEach((sId: string) => {
+          const dedupKey = `${group.id}__${sId}`;
+          if (seenGroupSubject.has(dedupKey)) return;
+          seenGroupSubject.add(dedupKey);
+
           const subject = subjects.find(s => s.id === sId);
 
-          // Buscar si ya existe una asignación real (creada desde 2. Grupos o desde 4. Horarios)
-          const existing = assignments.find(
-            a =>
-              a.groupId === group.id &&
-              a.modulo === tpl.modulo &&
-              a.subjectId === sId &&
-              a.teacherId !== null
-          );
+          // Buscar si ya existe una asignación real (priorizando coincidencia de módulo, y aceptando si el módulo cambió o es null)
+          const existing =
+            assignments.find(
+              a =>
+                a.groupId === group.id &&
+                a.modulo === tpl.modulo &&
+                a.subjectId === sId &&
+                Boolean(a.teacherId) &&
+                !a.isAvailable
+            ) ||
+            assignments.find(
+              a =>
+                a.groupId === group.id &&
+                a.subjectId === sId &&
+                Boolean(a.teacherId) &&
+                !a.isAvailable
+            );
 
           const assignedTeacher = existing?.teacherId
             ? teachers.find(t => t.id === existing.teacherId) || null
@@ -246,7 +272,7 @@ export function AssignmentMatrixTable({
             careerName,
             cuatrimestre: group.cuatrimestre || 1,
             academicYear: group.academicYear || academicYear,
-            modulo: tpl.modulo || 1,
+            modulo: existing?.modulo || tpl.modulo || 1,
             turno: (tpl.turno || group.modality || 'MATUTINO').toUpperCase(),
             classroom,
             subjectId: sId,
@@ -262,6 +288,48 @@ export function AssignmentMatrixTable({
           });
         });
       });
+
+      // También incluir asignaciones reales de este grupo cuya materia no figuraba en la plantilla inicial
+      assignments
+        .filter(
+          a =>
+            a.groupId === group.id &&
+            Boolean(a.teacherId) &&
+            !a.isAvailable &&
+            Boolean(a.subjectId)
+        )
+        .forEach(a => {
+          const dedupKey = `${group.id}__${a.subjectId}`;
+          if (seenGroupSubject.has(dedupKey)) return;
+          seenGroupSubject.add(dedupKey);
+
+          const subject = subjects.find(s => s.id === a.subjectId) || a.subject;
+          const assignedTeacher =
+            teachers.find(t => t.id === a.teacherId) || a.teacher || null;
+
+          list.push({
+            rowKey: `${group.id}_${a.modulo || 1}_${a.subjectId}`,
+            templateId: '',
+            groupId: group.id,
+            groupName: group.name,
+            careerName,
+            cuatrimestre: group.cuatrimestre || 1,
+            academicYear: a.academicYear || group.academicYear || academicYear,
+            modulo: a.modulo || 1,
+            turno: (group.modality || 'MATUTINO').toUpperCase(),
+            classroom: a.classroom || 'A1',
+            subjectId: a.subjectId,
+            subjectName: subject?.name || 'Materia',
+            subjectCode: subject?.code || '',
+            existingAssignment: a,
+            assignedTeacher,
+            scheduleDay: a.scheduleDay >= 0 ? a.scheduleDay : 0,
+            startTime: a.startTime || '08:00',
+            endTime: a.endTime || '09:30',
+            isFusion: Boolean(a.fusionGroupId),
+            fusionGroupId: a.fusionGroupId || null,
+          });
+        });
     });
 
     return list;
