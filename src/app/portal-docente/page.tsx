@@ -23,6 +23,7 @@ export default async function PortalDocentePage({
   let availabilityCount = 0;
   let documentsCount = 0;
   let assignedClassesCount = 0;
+  let isSchedulePublished = false;
 
   if (token) {
     try {
@@ -34,7 +35,7 @@ export default async function PortalDocentePage({
         include: {
           availability: { where: { isAvailable: true } },
           documents: true,
-          assignments: { where: { scheduleDay: { gte: 0 } } },
+          assignments: { where: { scheduleDay: { gte: 0 }, isAvailable: false } },
         },
       });
 
@@ -43,7 +44,8 @@ export default async function PortalDocentePage({
         teacherName = teacher.firstName;
         availabilityCount = teacher.availability?.length || 0;
         documentsCount = teacher.documents?.length || 0;
-        assignedClassesCount = teacher.assignments?.length || 0;
+        isSchedulePublished = Boolean(teacher.schedulesPublishedAt);
+        assignedClassesCount = isSchedulePublished ? (teacher.assignments?.length || 0) : 0;
       }
     } catch (err) {
       console.warn('Invalid token in portal-docente:', err);
@@ -193,13 +195,13 @@ export default async function PortalDocentePage({
                     </div>
                     <span
                       className={`text-xs font-bold px-3 py-1 rounded-full border ${
-                        assignedClassesCount > 0
+                        isSchedulePublished && assignedClassesCount > 0
                           ? 'bg-purple-50 text-purple-700 border-purple-200'
                           : 'bg-gray-100 text-gray-600 border-gray-200'
                       }`}
                     >
-                      {assignedClassesCount > 0
-                        ? `${assignedClassesCount} clases asignadas`
+                      {isSchedulePublished && assignedClassesCount > 0
+                        ? `${assignedClassesCount} clase${assignedClassesCount === 1 ? '' : 's'} · Oficial`
                         : 'En preparación'}
                     </span>
                   </div>

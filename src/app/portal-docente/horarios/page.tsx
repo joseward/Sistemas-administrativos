@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { jwtVerify } from 'jose';
 import prisma from '@/lib/prisma';
-import { ChevronLeft, Calendar, Info, AlertCircle } from 'lucide-react';
+import { ChevronLeft, Calendar, Info, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { TeacherAssignedScheduleView } from '@/components/portal-docente/TeacherAssignedScheduleView';
 
 export const dynamic = 'force-dynamic';
@@ -26,6 +26,7 @@ export default async function TeacherHorarioPage() {
           assignments: {
             where: {
               scheduleDay: { gte: 0 },
+              isAvailable: false,
             },
             include: {
               subject: true,
@@ -85,7 +86,17 @@ export default async function TeacherHorarioPage() {
     );
   }
 
-  const hasAssignedClasses = teacher.assignments && teacher.assignments.length > 0;
+  const isPublished = Boolean(teacher.schedulesPublishedAt);
+  const hasAssignedClasses = isPublished && teacher.assignments && teacher.assignments.length > 0;
+  const formattedPublishedAt = teacher.schedulesPublishedAt
+    ? new Date(teacher.schedulesPublishedAt).toLocaleDateString('es-MX', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    : '';
 
   return (
     <div className="min-h-screen print:min-h-0 bg-[#f4f6f8] print:bg-white flex flex-col font-sans">
@@ -105,14 +116,22 @@ export default async function TeacherHorarioPage() {
       </header>
 
       <main className="flex-1 max-w-5xl w-full mx-auto p-6 lg:p-8 print:p-0 print:m-0 print:max-w-none">
-        <div className="mb-6 print:hidden">
-          <h2 className="text-3xl font-black text-[#061266] mb-1 tracking-tight flex items-center gap-3">
-            <Calendar className="w-8 h-8 text-blue-600" />
-            Mi Horario de Clases
-          </h2>
-          <p className="text-gray-600 text-sm">
-            Consulta tus materias, grupos, días, horarios y salones asignados por Coordinación Académica.
-          </p>
+        <div className="mb-6 print:hidden flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-3xl font-black text-[#061266] mb-1 tracking-tight flex items-center gap-3">
+              <Calendar className="w-8 h-8 text-blue-600" />
+              Mi Horario de Clases
+            </h2>
+            <p className="text-gray-600 text-sm">
+              Consulta tus materias, grupos, días, horarios y salones asignados por Coordinación Académica.
+            </p>
+          </div>
+          {hasAssignedClasses && formattedPublishedAt && (
+            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold shadow-xs">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+              <span>Horario Oficial · Publicado el {formattedPublishedAt}</span>
+            </div>
+          )}
         </div>
 
         {!hasAssignedClasses ? (
@@ -122,7 +141,7 @@ export default async function TeacherHorarioPage() {
             </div>
             <h3 className="text-2xl font-bold text-gray-800 mb-3">Horario en Preparación</h3>
             <p className="text-gray-500 text-base">
-              Coordinación académica aún está estructurando tus materias para este ciclo escolar. En cuanto te asignen tus clases, aparecerán aquí automáticamente.
+              Coordinación académica aún está estructurando y validando tus materias para este ciclo escolar. En cuanto tu horario oficial sea enviado y publicado, aparecerá aquí automáticamente.
             </p>
           </div>
         ) : (

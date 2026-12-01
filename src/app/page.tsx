@@ -19,7 +19,7 @@ const MODULES = [
   {
     href: '/maestros',
     title: 'Maestros',
-    description: 'Gestionar docentes, disponibilidad y recordatorios.',
+    description: 'Gestionar docentes, disponibilidad horaria y recordatorios.',
     accent: '#061266',
     iconBg: 'bg-[#061266]/10 text-[#061266]',
     linkText: 'text-[#061266]',
@@ -28,7 +28,7 @@ const MODULES = [
   {
     href: '/horarios',
     title: 'Horarios',
-    description: 'Asignar días, horas, aulas y exportar a Excel.',
+    description: 'Asignar días, horas exactas, aulas y exportar a Excel.',
     accent: '#fdb515',
     iconBg: 'bg-[#fdb515]/15 text-[#d99500]',
     linkText: 'text-[#d99500]',
@@ -37,7 +37,7 @@ const MODULES = [
   {
     href: '/grupos',
     title: 'Grupos',
-    description: 'Configurar grupos por grado, tutor y materias.',
+    description: 'Configurar grupos académicos por grado, tutor y materias.',
     accent: '#061266',
     iconBg: 'bg-[#061266]/10 text-[#061266]',
     linkText: 'text-[#061266]',
@@ -55,7 +55,7 @@ const MODULES = [
   {
     href: '/maestros/contratos',
     title: 'Contratos',
-    description: 'Generar e imprimir Anexo I y contratos docentes.',
+    description: 'Generar e imprimir el Anexo I y contratos de docentes.',
     accent: '#ff2a55',
     iconBg: 'bg-[#ff2a55]/10 text-[#ff2a55]',
     linkText: 'text-[#ff2a55]',
@@ -64,7 +64,7 @@ const MODULES = [
   {
     href: '/documentos',
     title: 'Documentos',
-    description: 'Control de expedientes y descarga en .ZIP.',
+    description: 'Control de expedientes digitales y descarga en .ZIP.',
     accent: '#0ea5e9',
     iconBg: 'bg-[#0ea5e9]/10 text-[#0ea5e9]',
     linkText: 'text-[#0ea5e9]',
@@ -73,7 +73,7 @@ const MODULES = [
   {
     href: '/asistencia',
     title: 'Asistencia',
-    description: 'Generar e imprimir listas de asistencia docente.',
+    description: 'Generar e imprimir listas semanales de asistencia docente.',
     accent: '#10b981',
     iconBg: 'bg-[#10b981]/10 text-[#10b981]',
     linkText: 'text-[#10b981]',
@@ -82,7 +82,7 @@ const MODULES = [
   {
     href: '/usuarios',
     title: 'Usuarios',
-    description: 'Gestión de accesos, contraseñas y seguridad.',
+    description: 'Gestión de accesos, cuentas, contraseñas y seguridad.',
     accent: '#8b5cf6',
     iconBg: 'bg-[#8b5cf6]/10 text-[#8b5cf6]',
     linkText: 'text-[#8b5cf6]',
@@ -92,61 +92,61 @@ const MODULES = [
 
 export default function Home() {
   return (
-    <main className="bg-transparent px-4 sm:px-6 py-4">
+    <main className="bg-transparent px-6 py-6">
       <div className="max-w-7xl mx-auto">
-        {/* Header Compacto en una sola fila para que todo el panel quepa en pantalla */}
-        <div className="mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        {/* Header equilibrado en 1 fila */}
+        <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#061266] tracking-tight leading-tight">
+            <h1 className="text-3xl sm:text-4xl font-extrabold text-[#061266] tracking-tight leading-tight">
               Panel de Administración
             </h1>
-            <p className="text-xs sm:text-sm text-gray-500">
+            <p className="text-sm sm:text-base text-gray-500 mt-1">
               Gestión eficiente de docentes, horarios, grupos y asistencia
             </p>
           </div>
           <Link
             href="/manual"
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white hover:bg-blue-50 text-[#061266] border border-blue-200 shadow-2xs text-xs font-extrabold transition-all self-start sm:self-auto shrink-0"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white hover:bg-blue-50 text-[#061266] border border-blue-200 shadow-xs text-xs sm:text-sm font-bold transition-all self-start sm:self-auto shrink-0"
           >
-            <BookOpen className="w-3.5 h-3.5 text-blue-600" />
+            <BookOpen className="w-4 h-4 text-blue-600" />
             Manual de Usuario (Admin y Docente)
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
 
         {/* Panel de Métricas en Tiempo Real (Barra de Avance + 4 Semáforos) */}
         <DashboardMetrics />
 
-        {/* Grid Compacto de los 8 Módulos (2 filas × 4 columnas visibles sin scroll) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        {/* Grid de los 8 Módulos (2 filas × 4 columnas con tamaño cómodo y legible) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {MODULES.map(mod => {
             const Icon = mod.icon;
             return (
               <Link key={mod.href} href={mod.href} className="group h-full">
-                <div className="bg-white rounded-xl shadow-xs border border-gray-100 px-4 py-3.5 h-full transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 relative overflow-hidden flex flex-col justify-between">
+                <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 sm:p-6 min-h-[168px] h-full transition-all duration-200 hover:shadow-lg hover:-translate-y-1 relative overflow-hidden flex flex-col justify-between">
                   <div
-                    className="absolute top-0 left-0 w-1 h-full"
+                    className="absolute top-0 left-0 w-1.5 h-full"
                     style={{ backgroundColor: mod.accent }}
                   />
                   <div>
-                    <div className="flex items-center gap-3 mb-2">
+                    <div className="flex items-center gap-3.5 mb-3">
                       <div
-                        className={`w-10 h-10 ${mod.iconBg} rounded-lg flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform`}
+                        className={`w-12 h-12 ${mod.iconBg} rounded-xl flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform`}
                       >
-                        <Icon className="w-5 h-5" />
+                        <Icon className="w-6 h-6" />
                       </div>
-                      <h3 className="text-base font-bold text-gray-900 leading-tight">
+                      <h3 className="text-xl font-bold text-gray-900 leading-tight">
                         {mod.title}
                       </h3>
                     </div>
-                    <p className="text-gray-500 text-xs leading-snug mb-3">
+                    <p className="text-gray-500 text-sm leading-relaxed mb-4">
                       {mod.description}
                     </p>
                   </div>
                   <div
-                    className={`flex items-center ${mod.linkText} font-semibold text-xs group-hover:gap-2 transition-all gap-1`}
+                    className={`flex items-center ${mod.linkText} font-semibold text-sm group-hover:gap-2 transition-all gap-1`}
                   >
-                    Ingresar <ArrowRight className="w-3.5 h-3.5" />
+                    Ingresar <ArrowRight className="w-4 h-4" />
                   </div>
                 </div>
               </Link>

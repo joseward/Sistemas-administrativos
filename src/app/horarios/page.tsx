@@ -23,6 +23,7 @@ import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/Tooltip
 import { PrintGroups } from '@/components/horarios/PrintGroups';
 import { PrintTeachers } from '@/components/horarios/PrintTeachers';
 import { AssignmentMatrixTable } from '@/components/horarios/AssignmentMatrixTable';
+import { PublishSchedulesModal } from '@/components/horarios/PublishSchedulesModal';
 import { driver } from 'driver.js';
 import 'driver.js/dist/driver.css';
 import { cn } from '@/lib/utils';
@@ -63,6 +64,7 @@ function HorariosContent() {
   const [dbTemplates, setDbTemplates] = useState<any[]>([]);
   const [teacherAvailability, setTeacherAvailability] = useState<any[]>([]);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   
   // Assign Preview State
@@ -95,12 +97,16 @@ function HorariosContent() {
       fetch(`/api/availability?t=${ts}`, opts).then(res => res.json()),
       fetch(`/api/subjects?t=${ts}`, opts).then(res => res.json()),
       fetch(`/api/templates?t=${ts}`, opts).then(res => res.json()),
-      fetch(`/api/groups?t=${ts}`, opts).then(res => res.json())
+      fetch(`/api/groups?t=${ts}`, opts).then(res => res.json()),
+      fetch(`/api/teachers?t=${ts}`, opts).then(res => res.json())
     ])
-    .then(([assignmentsRes, availabilityRes, subjectsData, templatesRes, groupsData]) => {
+    .then(([assignmentsRes, availabilityRes, subjectsData, templatesRes, groupsData, teachersRes]) => {
       if (Array.isArray(subjectsData)) setSubjects(subjectsData);
       if (templatesRes && !templatesRes.error) setDbTemplates(templatesRes.data || templatesRes || []);
       if (Array.isArray(groupsData)) setGroups(groupsData);
+      if (teachersRes && teachersRes.success && Array.isArray(teachersRes.data)) {
+        setTeachers(teachersRes.data);
+      }
       
       let loaded: any[] = [];
       if (assignmentsRes.success) {
@@ -560,75 +566,27 @@ function HorariosContent() {
     }
   };
 
-  const handlePublishSchedules = async () => {
-    // 1. Determinar qué maestro(s) se van a publicar
-    let teachersToPublish = [];
-    if (filterTeacher) {
-      const t = teachers.find(t => t.id === filterTeacher);
-      if (t) teachersToPublish.push(t);
-    } else {
-      teachersToPublish = activeTeachers;
-    }
+  // Resumen en tiempo real de estado de publicación de horarios
+  const publishSummary = useMemo(() => {
+    const teacherIdsWithClasses = new Set(
+      assignments.filter(a => a.teacherId && !a.isAvailable).map(a => a.teacherId)
+    );
+    const activeWithClasses = teachers.filter(
+      t => t.contractStatus !== 'inactive' && teacherIdsWithClasses.has(t.id)
+    );
+    const publishedCount = activeWithClasses.filter(t => Boolean(t.schedulesPublishedAt)).length;
+    const pendingCount = activeWithClasses.length - publishedCount;
+    const selectedTeacher = filterTeacher ? teachers.find(t => t.id === filterTeacher) : null;
+    return {
+      totalWithClasses: activeWithClasses.length,
+      publishedCount,
+      pendingCount,
+      selectedTeacherPublished: Boolean(selectedTeacher?.schedulesPublishedAt),
+    };
+  }, [teachers, assignments, filterTeacher]);
 
-    if (teachersToPublish.length === 0) return;
-
-    // 2. Verificar horas libres no asignadas
-    // Un maestro tiene horas libres si tiene bloques de availability que NO están cubiertos por assignments
-    let hasUnassignedHours = false;
-    for (const t of teachersToPublish) {
-      const availabilities = teacherAvailability.filter(av => av.teacherId === t.id);
-      const teacherAssignments = assignments.filter(a => a.teacherId === t.id && !a.isAvailable);
-
-      // Una heurística simple: sumar minutos de disponibilidad vs minutos asignados
-      const timeToMinutes = (timeStr: string) => {
-        if (!timeStr) return 0;
-        const [h, m] = timeStr.split(':').map(Number);
-        return h * 60 + m;
-      };
-
-      let totalAvailMinutes = 0;
-      availabilities.forEach(av => {
-        totalAvailMinutes += timeToMinutes(av.endTime) - timeToMinutes(av.startTime);
-      });
-
-      let totalAssignedMinutes = 0;
-      teacherAssignments.forEach(a => {
-        totalAssignedMinutes += timeToMinutes(a.endTime) - timeToMinutes(a.startTime);
-      });
-
-      // Permitimos un margen de error (ej. 30 minutos) por tiempos de receso
-      if (totalAvailMinutes - totalAssignedMinutes > 30) {
-        hasUnassignedHours = true;
-        break;
-      }
-    }
-
-    if (hasUnassignedHours) {
-      if (!confirm('A uno o más maestros seleccionados aún les quedan horas disponibles sin asignar. ¿Estás seguro de que deseas enviarles su horario en este estado?')) {
-        return;
-      }
-    } else {
-      if (!confirm(`¿Estás seguro de enviar los horarios a ${filterTeacher ? 'este maestro' : 'todos los maestros'}?`)) {
-        return;
-      }
-    }
-
-    try {
-      const res = await fetch('/api/teachers/publish-schedules', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ teacherId: filterTeacher || null })
-      });
-      const data = await res.json();
-      if (data.success) {
-        alert('¡Horarios enviados y publicados correctamente!');
-      } else {
-        alert('Error al publicar: ' + data.error);
-      }
-    } catch (e) {
-      console.error(e);
-      alert('Error inesperado al enviar horarios.');
-    }
+  const handlePublishSchedules = () => {
+    setIsPublishModalOpen(true);
   };
 
   const handlePrint = (mode: 'groups' | 'teachers', targetId: string | null = null) => {
@@ -807,9 +765,14 @@ function HorariosContent() {
             </div>
             <div className="bg-white rounded-lg shadow-sm p-4 border-l-4 border-emerald-500 flex flex-col justify-center">
               <p className="text-sm font-medium text-gray-500">Maestros con Horarios</p>
-              <p className="text-2xl font-bold text-gray-900 mt-1">
-                {new Set(assignments.filter(a => a.teacherId).map(a => a.teacherId)).size}
-              </p>
+              <div className="flex items-baseline gap-2 mt-1">
+                <p className="text-2xl font-bold text-gray-900">
+                  {publishSummary.totalWithClasses}
+                </p>
+                <span className="text-xs font-medium text-emerald-700">
+                  ({publishSummary.publishedCount} publicado{publishSummary.publishedCount === 1 ? '' : 's'})
+                </span>
+              </div>
             </div>
             <div className="bg-white rounded-lg shadow-sm p-4 border-l-4 border-purple-500 flex flex-col justify-center">
               <div className="flex justify-between items-start">
@@ -828,10 +791,23 @@ function HorariosContent() {
             <div className="flex flex-col justify-center gap-2">
               <Button 
                 onClick={() => handlePublishSchedules()} 
-                className="w-full h-full text-sm flex-col py-3 bg-[#061266] hover:bg-blue-900"
+                className="w-full h-full text-sm flex-col py-3 bg-[#061266] hover:bg-blue-900 text-white"
               >
-                <Send className="w-5 h-5 mb-1 text-white" />
-                {filterTeacher ? 'Enviar Horario a Docente' : 'Enviar Horarios a Todos'}
+                <div className="flex items-center gap-2 font-bold">
+                  <Send className="w-4 h-4 text-white" />
+                  <span>{filterTeacher ? 'Validar y Enviar a Docente' : 'Validar y Enviar Horarios'}</span>
+                </div>
+                <span className="text-[11px] font-medium text-blue-200 mt-1">
+                  {filterTeacher
+                    ? publishSummary.selectedTeacherPublished
+                      ? 'Ya visible en Portal Docente'
+                      : 'En borrador · pendiente de envío'
+                    : publishSummary.pendingCount > 0
+                      ? `${publishSummary.pendingCount} pendiente${publishSummary.pendingCount === 1 ? '' : 's'} de publicar`
+                      : publishSummary.publishedCount > 0
+                        ? `${publishSummary.publishedCount} publicado${publishSummary.publishedCount === 1 ? '' : 's'} en portal`
+                        : 'Sin horarios asignados aún'}
+                </span>
               </Button>
             </div>
           </div>
@@ -1393,6 +1369,19 @@ function HorariosContent() {
           </div>
         </Modal>
       )}
+
+      {/* Modal de Validación Previa y Envío de Horarios al Portal Docente */}
+      <PublishSchedulesModal
+        isOpen={isPublishModalOpen}
+        onClose={() => setIsPublishModalOpen(false)}
+        teachers={teachers}
+        assignments={assignments}
+        teacherAvailability={teacherAvailability}
+        subjects={subjects.length > 0 ? subjects : MOCK_SUBJECTS}
+        groups={groups}
+        filterTeacherId={filterTeacher || undefined}
+        onPublished={reloadScheduleData}
+      />
     </div>
     
     {printMode === 'groups' && (
