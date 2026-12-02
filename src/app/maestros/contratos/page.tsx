@@ -35,53 +35,66 @@ export default function ContratosPage() {
   const [assignments, setAssignments] = useState<any[]>([]);
 
   useEffect(() => {
-    // 1. Cargar maestros
-    fetch('/api/teachers')
-      .then(res => res.json())
-      .then(data => {
-        if (data.success) {
-          setTeachers(data.data);
-        }
-      })
-      .catch(err => console.error("Error fetching teachers", err));
+    const loadData = () => {
+      const ts = Date.now();
+      const opts: RequestInit = { cache: 'no-store' };
 
-    // 2. Cargar asignaciones
-    fetch('/api/assignments')
-      .then(res => res.json())
-      .then(data => {
-        if (data.success) {
-          setAssignments(data.data);
-        }
-      })
-      .catch(err => console.error("Error fetching assignments", err));
+      // 1. Cargar maestros
+      fetch(`/api/teachers?t=${ts}`, opts)
+        .then(res => res.json())
+        .then(data => {
+          if (data.success) {
+            setTeachers(data.data);
+          }
+        })
+        .catch(err => console.error("Error fetching teachers", err));
 
-    // 3. Cargar ciclo escolar activo
-    fetch('/api/academic-years')
-      .then(res => res.json())
-      .then(data => {
-        const list = Array.isArray(data) ? data : (data?.data || []);
-        const active = list.find((y: any) => y.isActive);
-        if (active) setAcademicYear(active.value);
-      })
-      .catch(err => console.error("Error fetching academic years", err));
+      // 2. Cargar asignaciones
+      fetch(`/api/assignments?t=${ts}`, opts)
+        .then(res => res.json())
+        .then(data => {
+          if (data.success) {
+            setAssignments(data.data);
+          }
+        })
+        .catch(err => console.error("Error fetching assignments", err));
 
-    // 4. Cargar configuración global de contrato inicial
-    fetch('/api/contracts')
-      .then(res => res.json())
-      .then(data => {
-        if (data.success && data.data) {
-          setContractConfig(prev => ({
-            cuatrimestre: data.data.cuatrimestre || prev.cuatrimestre,
-            mod1Title: data.data.mod1Title || prev.mod1Title,
-            mod1Start: data.data.mod1Start || prev.mod1Start,
-            mod1End: data.data.mod1End || prev.mod1End,
-            mod2Title: data.data.mod2Title || prev.mod2Title,
-            mod2Start: data.data.mod2Start || prev.mod2Start,
-            mod2End: data.data.mod2End || prev.mod2End,
-          }));
-        }
-      })
-      .catch(console.error);
+      // 3. Cargar ciclo escolar activo
+      fetch(`/api/academic-years?t=${ts}`, opts)
+        .then(res => res.json())
+        .then(data => {
+          const list = Array.isArray(data) ? data : (data?.data || []);
+          const active = list.find((y: any) => y.isActive) || list[0];
+          if (active?.value) setAcademicYear(active.value);
+        })
+        .catch(err => console.error("Error fetching academic years", err));
+
+      // 4. Cargar configuración global de contrato inicial
+      fetch(`/api/contracts?t=${ts}`, opts)
+        .then(res => res.json())
+        .then(data => {
+          if (data.success && data.data) {
+            setContractConfig(prev => ({
+              cuatrimestre: data.data.cuatrimestre || prev.cuatrimestre,
+              mod1Title: data.data.mod1Title || prev.mod1Title,
+              mod1Start: data.data.mod1Start || prev.mod1Start,
+              mod1End: data.data.mod1End || prev.mod1End,
+              mod2Title: data.data.mod2Title || prev.mod2Title,
+              mod2Start: data.data.mod2Start || prev.mod2Start,
+              mod2End: data.data.mod2End || prev.mod2End,
+            }));
+          }
+        })
+        .catch(console.error);
+    };
+
+    loadData();
+    window.addEventListener('catalog-updated', loadData);
+    window.addEventListener('focus', loadData);
+    return () => {
+      window.removeEventListener('catalog-updated', loadData);
+      window.removeEventListener('focus', loadData);
+    };
   }, []);
 
   // Maestros con al menos una asignación

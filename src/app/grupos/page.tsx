@@ -87,7 +87,7 @@ export default function GruposPage() {
   const [isBulkPromoting, setIsBulkPromoting] = useState(false);
   const [templateToEdit, setTemplateToEdit] = useState<MockGroupTemplate | null>(null);
 
-  const [assignments, setAssignments] = useState<any[]>(MOCK_ASSIGNMENTS);
+  const [assignments, setAssignments] = useState<any[]>([]);
   const [teacherAvailability, setTeacherAvailability] = useState<any[]>([]);
   const {
     careers = [],
@@ -95,6 +95,7 @@ export default function GruposPage() {
     groups = [],
     templates = [],
     academicYears = [],
+    bimestres = [],
     cuatrimestres = [],
     classrooms = [],
     refreshData = () => {},
@@ -102,7 +103,9 @@ export default function GruposPage() {
 
   const reloadAllAssignmentsAndData = () => {
     refreshData();
-    fetch('/api/assignments')
+    const ts = Date.now();
+    const opts: RequestInit = { cache: 'no-store' };
+    fetch(`/api/assignments?t=${ts}`, opts)
       .then(r => r.json())
       .then(data => {
         setAssignments(data.data || data.assignments || (Array.isArray(data) ? data : []));
@@ -111,27 +114,35 @@ export default function GruposPage() {
   };
 
   useEffect(() => {
-    fetch('/api/assignments')
-      .then(r => r.json())
-      .then(data => {
-        setAssignments(data.data || data.assignments || (Array.isArray(data) ? data : []));
-      })
-      .catch(console.error);
+    const loadAuxData = () => {
+      const ts = Date.now();
+      const opts: RequestInit = { cache: 'no-store' };
+      fetch(`/api/assignments?t=${ts}`, opts)
+        .then(r => r.json())
+        .then(data => {
+          setAssignments(data.data || data.assignments || (Array.isArray(data) ? data : []));
+        })
+        .catch(console.error);
 
-    fetch('/api/teachers')
-      .then(res => res.json())
-      .then(data => {
-        setTeachers(data.data || data.teachers || (Array.isArray(data) ? data : []));
-      })
-      .catch(err => console.error('Error fetching teachers', err));
+      fetch(`/api/teachers?t=${ts}`, opts)
+        .then(res => res.json())
+        .then(data => {
+          setTeachers(data.data || data.teachers || (Array.isArray(data) ? data : []));
+        })
+        .catch(err => console.error('Error fetching teachers', err));
 
-    fetch('/api/availability')
-      .then(r => r.json())
-      .then(data => {
-        if (Array.isArray(data)) setTeacherAvailability(data);
-        else if (data.data && Array.isArray(data.data)) setTeacherAvailability(data.data);
-      })
-      .catch(() => {});
+      fetch(`/api/availability?t=${ts}`, opts)
+        .then(r => r.json())
+        .then(data => {
+          if (Array.isArray(data)) setTeacherAvailability(data);
+          else if (data.data && Array.isArray(data.data)) setTeacherAvailability(data.data);
+        })
+        .catch(() => {});
+    };
+
+    loadAuxData();
+    window.addEventListener('catalog-updated', loadAuxData);
+    return () => window.removeEventListener('catalog-updated', loadAuxData);
   }, []);
 
   // Cerrar el dropdown de Plan de Estudios al hacer clic fuera
@@ -279,7 +290,7 @@ export default function GruposPage() {
           groupId: groupData.groupId,
           modulo: 1,
           turno: groupData.group.modality || 'MATUTINO',
-          classroom: 'A1',
+          classroom: classrooms[0]?.name || '',
           subjectIds: fallbackIds,
         };
       }
@@ -330,16 +341,27 @@ export default function GruposPage() {
     return result;
   }, [templates, assignments, filters.academicYear, filters.careerId, filters.modulo, groups, careers, cuatrimestres, subjects]);
 
-  // Conteo de grupos por Grado (1° a 10°) para la Columna 1
+  // Lista dinámica de grados / cuatrimestres sincronizada con Gestión de Catálogos
+  const gradesList = useMemo(() => {
+    if (cuatrimestres.length > 0) {
+      return cuatrimestres
+        .map((c: any) => Number(c.value))
+        .filter((n: number) => !Number.isNaN(n) && n > 0)
+        .sort((a: number, b: number) => a - b);
+    }
+    return GRADES_LIST;
+  }, [cuatrimestres]);
+
+  // Conteo de grupos por Grado para la Columna 1
   const groupCountByGrade = useMemo(() => {
     const counts: Record<number, number> = {};
-    GRADES_LIST.forEach(g => (counts[g] = 0));
+    gradesList.forEach(g => (counts[g] = 0));
     allCareerGroups.forEach(item => {
       const gradeNum = Number(item.group.cuatrimestre) || 1;
       counts[gradeNum] = (counts[gradeNum] || 0) + 1;
     });
     return counts;
-  }, [allCareerGroups]);
+  }, [allCareerGroups, gradesList]);
 
   // Filtrar por Grado seleccionado (Columna 1) y búsqueda por texto
   const filteredGroups = useMemo(() => {
@@ -903,13 +925,13 @@ export default function GruposPage() {
               className="w-full border border-gray-300 rounded px-3 py-2 text-xs text-gray-700 bg-white focus:border-[#007bff] focus:outline-none uppercase"
             >
               <option value="Todos los años|ALL">
-                (CUAT) 2026-2027 · TODOS LOS PERIODOS
+                (CUAT) {academicYears[0]?.value || '2026-2027'} · TODOS LOS PERIODOS
               </option>
               <option value="Todos los años|1">
-                (CUAT) 2026-2027 · MÓDULO 1 (BIMESTRE 1)
+                (CUAT) {academicYears[0]?.value || '2026-2027'} · MÓDULO 1 ({bimestres[0]?.label?.toUpperCase() || 'BIMESTRE 1'})
               </option>
               <option value="Todos los años|2">
-                (CUAT) 2026-2027 · MÓDULO 2 (BIMESTRE 2)
+                (CUAT) {academicYears[0]?.value || '2026-2027'} · MÓDULO 2 ({bimestres[1]?.label?.toUpperCase() || 'BIMESTRE 2'})
               </option>
               {academicYears.map((y: any) => (
                 <option key={y.value} value={`${y.value}|ALL`}>
@@ -974,8 +996,8 @@ export default function GruposPage() {
                   </span>
                 </button>
 
-                {/* Grados 1° al 10° (Idéntico a Foto 4) */}
-                {GRADES_LIST.map(gradeNum => {
+                {/* Grados / Cuatrimestres sincronizados con Catálogo */}
+                {gradesList.map(gradeNum => {
                   const isSelected = Number(filters.cuatrimestre) === gradeNum;
                   const count = groupCountByGrade[gradeNum] || 0;
 
@@ -1202,6 +1224,7 @@ export default function GruposPage() {
         careers={careers}
         subjects={subjects}
         classrooms={classrooms}
+        cuatrimestres={cuatrimestres}
         existingGroups={groups}
         onSuccess={createdGroupId => {
           refreshData();

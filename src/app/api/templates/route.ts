@@ -29,13 +29,19 @@ export async function GET(request: Request) {
     // Auto-sincronizar grupos existentes que aún no tengan plantilla (GroupTemplate)
     if (!groupId && !modulo) {
       try {
-        const [allGroups, existingTpls, allSubjects] = await Promise.all([
+        const [allGroups, existingTpls, allSubjects, allClassrooms] = await Promise.all([
           prisma.group.findMany(),
           prisma.groupTemplate.findMany({
             include: { subjects: true },
           }),
           prisma.subject.findMany(),
+          prisma.classroom.findMany({ orderBy: { name: 'asc' } }),
         ]);
+
+        allClassrooms.sort((a, b) =>
+          a.name.localeCompare(b.name, 'es', { numeric: true, sensitivity: 'base' })
+        );
+        const defaultClassroom = allClassrooms[0]?.name || '';
 
         const groupsWithTpl = new Set(existingTpls.map(t => t.groupId));
 
@@ -54,7 +60,7 @@ export async function GET(request: Request) {
                 groupId: grp.id,
                 modulo: 1,
                 turno: grp.modality || 'MATUTINO',
-                classroom: 'A1',
+                classroom: defaultClassroom,
                 subjects:
                   defaultSubjs.length > 0
                     ? {

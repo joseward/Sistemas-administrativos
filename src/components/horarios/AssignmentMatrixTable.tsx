@@ -31,6 +31,8 @@ interface AssignmentMatrixTableProps {
   teachers: any[];
   assignments: any[];
   teacherAvailability: any[];
+  classrooms?: any[];
+  careers?: any[];
   academicYear?: string;
   onAssign: (data: {
     id?: string;
@@ -49,22 +51,6 @@ interface AssignmentMatrixTableProps {
   onRefreshData?: () => void;
 }
 
-const COMMON_CLASSROOMS = [
-  'AULA 01',
-  'A1',
-  'A2',
-  'A3',
-  'B1',
-  'B2',
-  'B3',
-  'C1',
-  'C2',
-  'C4',
-  'C8',
-  'LAB 1',
-  'VIRTUAL',
-];
-
 export function AssignmentMatrixTable({
   templates,
   groups,
@@ -72,6 +58,8 @@ export function AssignmentMatrixTable({
   teachers,
   assignments,
   teacherAvailability,
+  classrooms = [],
+  careers = [],
   academicYear = '2026-2027',
   onAssign,
   onUnassign,
@@ -103,15 +91,30 @@ export function AssignmentMatrixTable({
   // Selector flotante de maestro abierto
   const [openSelectorKey, setOpenSelectorKey] = useState<string | null>(null);
 
-  // Lista de carreras únicas a partir de TODOS los grupos registrados
+  // Catálogo real de aulas desde la base de datos (orden natural: A1, A2, ..., B1, B2, ..., B10)
+  const catalogClassrooms = useMemo(() => {
+    const names = classrooms
+      .map((c: any) => (typeof c === 'string' ? c : c?.name))
+      .filter((n: any): n is string => Boolean(n && String(n).trim()));
+    return Array.from(new Set(names)).sort((a, b) =>
+      a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' })
+    );
+  }, [classrooms]);
+
+  const defaultClassroom = catalogClassrooms[0] || '';
+
+  // Lista de carreras únicas sincronizada con el catálogo de Carreras y todos los grupos registrados
   const careersList = useMemo(() => {
     const set = new Set<string>();
+    careers.forEach((c: any) => {
+      if (c?.name) set.add(c.name);
+    });
     groups.forEach(g => {
       if (g.career?.name) set.add(g.career.name);
       else if (g.carrera) set.add(g.carrera);
     });
-    return Array.from(set).sort();
-  }, [groups]);
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+  }, [careers, groups]);
 
   // Consolidar TODOS los grupos creados en "2. Grupos" (sin ocultar ninguno aunque aún no tenga plantilla)
   const allGroupsSummary = useMemo(() => {
@@ -126,7 +129,7 @@ export function AssignmentMatrixTable({
         const groupTpls = templates.filter(t => t.groupId === g.id);
         const primaryTpl = groupTpls[0] || null;
         const turno = (primaryTpl?.turno || g.modality || 'MATUTINO').toUpperCase();
-        const classroom = primaryTpl?.classroom || 'A1';
+        const classroom = primaryTpl?.classroom || defaultClassroom;
 
         // Contar materias totales y cuántas ya tienen maestro y horario
         let totalSubjs = 0;
@@ -200,7 +203,7 @@ export function AssignmentMatrixTable({
                 groupId: group.id,
                 modulo: 1,
                 turno: group.modality || 'MATUTINO',
-                classroom: 'A1',
+                classroom: defaultClassroom,
                 subjectIds: subjects
                   .filter(
                     s =>
@@ -260,7 +263,7 @@ export function AssignmentMatrixTable({
 
           const startTime = existing?.startTime || tpl.startTime || '08:00';
           const endTime = existing?.endTime || tpl.endTime || '09:30';
-          const classroom = existing?.classroom || tpl.classroom || 'A1';
+          const classroom = existing?.classroom || tpl.classroom || defaultClassroom;
 
           const rowKey = `${group.id}_${tpl.modulo}_${sId}`;
 
@@ -317,7 +320,7 @@ export function AssignmentMatrixTable({
             academicYear: a.academicYear || group.academicYear || academicYear,
             modulo: a.modulo || 1,
             turno: (group.modality || 'MATUTINO').toUpperCase(),
-            classroom: a.classroom || 'A1',
+            classroom: a.classroom || defaultClassroom,
             subjectId: a.subjectId,
             subjectName: subject?.name || 'Materia',
             subjectCode: subject?.code || '',
@@ -333,7 +336,7 @@ export function AssignmentMatrixTable({
     });
 
     return list;
-  }, [templates, groups, subjects, assignments, teachers, academicYear]);
+  }, [templates, groups, subjects, assignments, teachers, academicYear, defaultClassroom]);
 
   // Detector de materias candidatas a fusión (misma materia en distinto grupo y mismo módulo)
   const fusionCandidatesSet = useMemo(() => {
@@ -1228,7 +1231,7 @@ export function AssignmentMatrixTable({
                               </div>
                             </td>
 
-                            {/* 5. Aula (Editable directo en la fila) */}
+                            {/* 5. Aula (Sincronizada con Gestión de Catálogos) */}
                             <td className="py-3 px-2">
                               <select
                                 value={item.classroom}
@@ -1239,12 +1242,15 @@ export function AssignmentMatrixTable({
                                 }
                                 className="w-full border border-gray-300 rounded px-2 py-1.5 text-xs font-mono font-bold text-gray-700 bg-white focus:border-[#007bff] outline-none cursor-pointer"
                               >
-                                {!COMMON_CLASSROOMS.includes(item.classroom) && (
+                                {!item.classroom && (
+                                  <option value="">Sin aula</option>
+                                )}
+                                {item.classroom && !catalogClassrooms.includes(item.classroom) && (
                                   <option value={item.classroom}>
-                                    {item.classroom}
+                                    {item.classroom} (fuera de catálogo)
                                   </option>
                                 )}
-                                {COMMON_CLASSROOMS.map(room => (
+                                {catalogClassrooms.map(room => (
                                   <option key={room} value={room}>
                                     {room}
                                   </option>

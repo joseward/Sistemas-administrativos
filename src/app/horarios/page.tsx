@@ -59,6 +59,9 @@ function HorariosContent() {
   const [teachers, setTeachers] = useState<any[]>([]);
   const [subjects, setSubjects] = useState<any[]>([]);
   const [groups, setGroups] = useState<any[]>([]);
+  const [classrooms, setClassrooms] = useState<any[]>([]);
+  const [careers, setCareers] = useState<any[]>([]);
+  const [activeAcademicYear, setActiveAcademicYear] = useState<string>('2026-2027');
   const [loadingTeachers, setLoadingTeachers] = useState(true);
   const [assignments, setAssignments] = useState<any[]>([]);
   const [dbTemplates, setDbTemplates] = useState<any[]>([]);
@@ -98,14 +101,31 @@ function HorariosContent() {
       fetch(`/api/subjects?t=${ts}`, opts).then(res => res.json()),
       fetch(`/api/templates?t=${ts}`, opts).then(res => res.json()),
       fetch(`/api/groups?t=${ts}`, opts).then(res => res.json()),
-      fetch(`/api/teachers?t=${ts}`, opts).then(res => res.json())
+      fetch(`/api/teachers?t=${ts}`, opts).then(res => res.json()),
+      fetch(`/api/classrooms?t=${ts}`, opts).then(res => res.json()),
+      fetch(`/api/careers?t=${ts}`, opts).then(res => res.json()),
+      fetch(`/api/academic-years?t=${ts}`, opts).then(res => res.json()),
     ])
-    .then(([assignmentsRes, availabilityRes, subjectsData, templatesRes, groupsData, teachersRes]) => {
+    .then(([assignmentsRes, availabilityRes, subjectsData, templatesRes, groupsData, teachersRes, classroomsData, careersData, yearsData]) => {
       if (Array.isArray(subjectsData)) setSubjects(subjectsData);
       if (templatesRes && !templatesRes.error) setDbTemplates(templatesRes.data || templatesRes || []);
       if (Array.isArray(groupsData)) setGroups(groupsData);
       if (teachersRes && teachersRes.success && Array.isArray(teachersRes.data)) {
         setTeachers(teachersRes.data);
+      }
+      if (Array.isArray(classroomsData)) {
+        const sortedRooms = [...classroomsData].sort((a, b) =>
+          String(a?.name || '').localeCompare(String(b?.name || ''), 'es', {
+            numeric: true,
+            sensitivity: 'base',
+          })
+        );
+        setClassrooms(sortedRooms);
+      }
+      if (Array.isArray(careersData)) setCareers(careersData);
+      if (Array.isArray(yearsData) && yearsData.length > 0) {
+        const active = yearsData.find((y: any) => y.isActive) || yearsData[0];
+        if (active?.value) setActiveAcademicYear(active.value);
       }
       
       let loaded: any[] = [];
@@ -118,7 +138,8 @@ function HorariosContent() {
         setTeacherAvailability(availabilityRes.data);
       }
     })
-    .catch(err => console.error("Error fetching schedule data", err));
+    .catch(err => console.error("Error fetching schedule data", err))
+    .finally(() => setLoadingTeachers(false));
   };
 
   const getSubjectById = (id: string) => subjects.find(s => s.id === id);
@@ -181,41 +202,14 @@ function HorariosContent() {
   }, [assignments, groups, dbTemplates, subjects]);
 
   useEffect(() => {
-    const ts = Date.now();
-    const opts: RequestInit = { cache: 'no-store' };
-    fetch(`/api/teachers?t=${ts}`, opts)
-      .then(res => res.json())
-      .then(data => {
-        if (data.success) {
-          setTeachers(data.data);
-        }
-      })
-      .catch(err => console.error("Error fetching teachers", err))
-      .finally(() => setLoadingTeachers(false));
-
-    Promise.all([
-      fetch(`/api/assignments?t=${ts}`, opts).then(res => res.json()),
-      fetch(`/api/availability?t=${ts}`, opts).then(res => res.json()),
-      fetch(`/api/subjects?t=${ts}`, opts).then(res => res.json()),
-      fetch(`/api/templates?t=${ts}`, opts).then(res => res.json()),
-      fetch(`/api/groups?t=${ts}`, opts).then(res => res.json())
-    ])
-    .then(([assignmentsRes, availabilityRes, subjectsData, templatesRes, groupsData]) => {
-      if (Array.isArray(subjectsData)) setSubjects(subjectsData);
-      if (templatesRes && !templatesRes.error) setDbTemplates(templatesRes.data || templatesRes || []);
-      if (Array.isArray(groupsData)) setGroups(groupsData);
-      
-      let loaded: any[] = [];
-      if (assignmentsRes.success) {
-        loaded.push(...assignmentsRes.data);
-      }
-      setAssignments(loaded);
-
-      if (availabilityRes.success) {
-        setTeacherAvailability(availabilityRes.data);
-      }
-    })
-    .catch(err => console.error("Error fetching schedule data", err));
+    reloadScheduleData();
+    const handleSync = () => reloadScheduleData();
+    window.addEventListener('catalog-updated', handleSync);
+    window.addEventListener('focus', handleSync);
+    return () => {
+      window.removeEventListener('catalog-updated', handleSync);
+      window.removeEventListener('focus', handleSync);
+    };
   }, []);
 
   useEffect(() => {
@@ -777,14 +771,15 @@ function HorariosContent() {
             <div className="bg-white rounded-lg shadow-sm p-4 border-l-4 border-purple-500 flex flex-col justify-center">
               <div className="flex justify-between items-start">
                 <div>
-                  <p className="text-sm font-medium text-gray-500">Aulas Asignadas</p>
+                  <p className="text-sm font-medium text-gray-500">Aulas en Uso</p>
                   <p className="text-2xl font-bold text-gray-900 mt-1">
-                    {new Set(assignments.filter(a => a.classroom).map(a => a.classroom)).size} <span className="text-xl text-gray-400">/ 10</span>
+                    {new Set(assignments.filter(a => a.teacherId && !a.isAvailable && a.classroom).map(a => a.classroom)).size}{' '}
+                    <span className="text-xl text-gray-400">/ {classrooms.length}</span>
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-[10px] text-gray-400 font-medium">AULAS</p>
-                  <p className="text-xs text-amber-600 mt-0.5">Pendiente BD</p>
+                  <p className="text-[10px] text-gray-400 font-medium">CATÁLOGO</p>
+                  <p className="text-xs text-emerald-600 font-medium mt-0.5">Sincronizado BD</p>
                 </div>
               </div>
             </div>
@@ -822,7 +817,9 @@ function HorariosContent() {
             teachers={teachers}
             assignments={assignments}
             teacherAvailability={teacherAvailability}
-            academicYear="2026-2027"
+            classrooms={classrooms}
+            careers={careers}
+            academicYear={activeAcademicYear}
             onAssign={handleMatrixAssign}
             onUnassign={handleMatrixUnassign}
             onRefreshData={reloadScheduleData}

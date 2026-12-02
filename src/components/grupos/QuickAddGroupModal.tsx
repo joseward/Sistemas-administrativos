@@ -23,6 +23,7 @@ interface QuickAddGroupModalProps {
   careers: any[];
   subjects: any[];
   classrooms: any[];
+  cuatrimestres?: any[];
   existingGroups: any[];
   onSuccess: (createdGroupId: string) => void;
 }
@@ -36,6 +37,7 @@ export function QuickAddGroupModal({
   careers,
   subjects,
   classrooms,
+  cuatrimestres = [],
   existingGroups,
   onSuccess,
 }: QuickAddGroupModalProps) {
@@ -61,7 +63,7 @@ export function QuickAddGroupModal({
       setMaxCapacity(50);
       setTurno('MATUTINO');
       setModulo(1);
-      setClassroom(classrooms[0]?.name || 'A1');
+      setClassroom(classrooms[0]?.name || '');
 
       // Sugerir un nombre de grupo estilo Academic Manager (ej. "1° ISC - MAT")
       const careerObj = careers.find((c: any) => c.id === initialCareer);
@@ -241,9 +243,12 @@ export function QuickAddGroupModal({
                 onChange={e => setCuatrimestre(Number(e.target.value))}
                 className="w-full border border-gray-300 rounded px-3 py-2 text-xs text-gray-800 bg-white focus:border-[#007bff] focus:outline-none"
               >
-                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(g => (
-                  <option key={g} value={g}>
-                    {g}° Grado
+                {(cuatrimestres.length > 0
+                  ? cuatrimestres.map((c: any) => ({ value: Number(c.value), label: c.label }))
+                  : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(g => ({ value: g, label: `${g}° Grado` }))
+                ).map(opt => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
                   </option>
                 ))}
               </select>

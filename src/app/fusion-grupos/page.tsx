@@ -17,7 +17,8 @@ export default function FusionGruposPage() {
   const [searchTerm, setSearchTerm] = useState('');
 
   const fetchAssignments = useCallback(() => {
-    fetch('/api/assignments')
+    const ts = Date.now();
+    fetch(`/api/assignments?t=${ts}`, { cache: 'no-store' })
       .then(res => res.json())
       .then(data => {
         setAssignments(data.data || data.assignments || (Array.isArray(data) ? data : []));
@@ -28,7 +29,8 @@ export default function FusionGruposPage() {
   React.useEffect(() => {
     fetchAssignments();
 
-    fetch('/api/teachers')
+    const ts = Date.now();
+    fetch(`/api/teachers?t=${ts}`, { cache: 'no-store' })
       .then(res => res.json())
       .then(data => {
         setTeachers(data.data || data.teachers || (Array.isArray(data) ? data : []));

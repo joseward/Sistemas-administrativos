@@ -187,7 +187,7 @@ export function AcademicManagerGroupPanel({
           subjectCode: subj?.code || '',
           modulo: modNum,
           templateId: tpl.id,
-          classroom: a.classroom || tpl.classroom || 'AULA 01',
+          classroom: a.classroom || tpl.classroom || classrooms[0]?.name || '',
           turno: tpl.turno || groupData.group?.modality || 'MATUTINO',
           assignment: a,
           teacher: teacherObj,
@@ -242,7 +242,7 @@ export function AcademicManagerGroupPanel({
           : idx === 0 || sourceItems.length === 1,
         subjectId: item.subjectId,
         subjectName: item.subjectName,
-        classroom: item.classroom || classrooms[0]?.name || 'AULA 01',
+        classroom: item.classroom || classrooms[0]?.name || '',
         prioridad: '',
         sesionesSemana: meta?.sesionesSemana || '1',
         horasSemana: meta?.horasSemana || '2',
@@ -409,7 +409,7 @@ export function AcademicManagerGroupPanel({
     item: any
   ) => {
     setModalTeacherId(item.teacher?.id || '');
-    setModalClassroom(item.classroom || 'AULA 01');
+    setModalClassroom(item.classroom || classrooms[0]?.name || '');
     setModalModulo(item.modulo || 1);
     setModalDay(item.scheduleDay >= 0 ? item.scheduleDay : 0);
     setModalStartTime(item.startTime || '08:00');
@@ -725,7 +725,7 @@ export function AcademicManagerGroupPanel({
                     groupId: groupData.groupId,
                     modulo: targetModuleForNewSubject,
                     turno: turnoGeneral,
-                    classroom: classrooms[0]?.name || 'A1',
+                    classroom: classrooms[0]?.name || '',
                     subjectIds: [subjId],
                   }),
                 });
@@ -1306,7 +1306,10 @@ export function AcademicManagerGroupPanel({
                         }}
                         className="w-full border border-gray-300 rounded px-2 py-1 text-xs bg-white uppercase"
                       >
-                        <option value="AULA 01">AULA 01</option>
+                        {!row.classroom && <option value="">Sin aula</option>}
+                        {row.classroom && !classrooms.some((c: any) => c.name === row.classroom) && (
+                          <option value={row.classroom}>{row.classroom} (fuera de catálogo)</option>
+                        )}
                         {classrooms.map((c: any) => (
                           <option key={c.id || c.name} value={c.name}>
                             {c.name}
@@ -1505,7 +1508,10 @@ export function AcademicManagerGroupPanel({
                     onChange={e => setModalClassroom(e.target.value)}
                     className="w-full border border-gray-300 rounded px-3 py-2 text-xs bg-white"
                   >
-                    <option value="AULA 01">AULA 01</option>
+                    {!modalClassroom && <option value="">Sin aula</option>}
+                    {modalClassroom && !classrooms.some((c: any) => c.name === modalClassroom) && (
+                      <option value={modalClassroom}>{modalClassroom} (fuera de catálogo)</option>
+                    )}
                     {classrooms.map((c: any) => (
                       <option key={c.id || c.name} value={c.name}>
                         {c.name}

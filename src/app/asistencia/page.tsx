@@ -137,23 +137,35 @@ export default function AsistenciaPage() {
   const [assignments, setAssignments] = useState<any[]>([]);
 
   useEffect(() => {
-    fetch('/api/teachers')
-      .then(res => res.json())
-      .then(data => {
-        if (data.success) {
-          setTeachers(data.data);
-        }
-      })
-      .catch(err => console.error("Error fetching teachers", err));
+    const loadData = () => {
+      const ts = Date.now();
+      const opts: RequestInit = { cache: 'no-store' };
+      fetch(`/api/teachers?t=${ts}`, opts)
+        .then(res => res.json())
+        .then(data => {
+          if (data.success) {
+            setTeachers(data.data);
+          }
+        })
+        .catch(err => console.error("Error fetching teachers", err));
 
-    fetch('/api/assignments')
-      .then(res => res.json())
-      .then(data => {
-        if (data.success) {
-          setAssignments(data.data);
-        }
-      })
-      .catch(err => console.error("Error fetching assignments", err));
+      fetch(`/api/assignments?t=${ts}`, opts)
+        .then(res => res.json())
+        .then(data => {
+          if (data.success) {
+            setAssignments(data.data);
+          }
+        })
+        .catch(err => console.error("Error fetching assignments", err));
+    };
+
+    loadData();
+    window.addEventListener('catalog-updated', loadData);
+    window.addEventListener('focus', loadData);
+    return () => {
+      window.removeEventListener('catalog-updated', loadData);
+      window.removeEventListener('focus', loadData);
+    };
   }, []);
 
   // Obtener docentes que tienen clases asignadas
