@@ -26,6 +26,74 @@ export async function GET(request: Request) {
     const groupId = searchParams.get('groupId');
     const modulo = searchParams.get('modulo');
 
+    // Auto-sincronizar grupos existentes que aún no tengan plantilla (GroupTemplate)
+    if (!groupId && !modulo) {
+      try {
+        const [allGroups, existingTpls, allSubjects, allClassrooms] = await Promise.all([
+          prisma.group.findMany(),
+          prisma.groupTemplate.findMany({
+            include: { subjects: true },
+          }),
+          prisma.subject.findMany(),
+          prisma.classroom.findMany({ orderBy: { name: 'asc' } }),
+        ]);
+
+        allClassrooms.sort((a, b) =>
+          a.name.localeCompare(b.name, 'es', { numeric: true, sensitivity: 'base' })
+        );
+        const defaultClassroom = allClassrooms[0]?.name || '';
+
+        const groupsWithTpl = new Set(existingTpls.map(t => t.groupId));
+
+        for (const grp of allGroups) {
+          const careerSubjs = allSubjects.filter(s => s.careerId === grp.careerId);
+          const gradeSubjs = careerSubjs.filter(
+            s => s.cuatrimestre === grp.cuatrimestre
+          );
+          const defaultSubjs = (
+            gradeSubjs.length > 0 ? gradeSubjs : careerSubjs
+          ).slice(0, 4);
+
+          if (!groupsWithTpl.has(grp.id)) {
+            await prisma.groupTemplate.create({
+              data: {
+                groupId: grp.id,
+                modulo: 1,
+                turno: grp.modality || 'MATUTINO',
+                classroom: defaultClassroom,
+                subjects:
+                  defaultSubjs.length > 0
+                    ? {
+                        create: defaultSubjs.map(s => ({
+                          subject: { connect: { id: s.id } },
+                        })),
+                      }
+                    : undefined,
+              },
+            });
+          } else {
+            // Si el grupo tiene una sola plantilla vacía (0 materias) y el catálogo sí tiene materias para esa carrera, poblarlas
+            const grpTpls = existingTpls.filter(t => t.groupId === grp.id);
+            const hasAnySubject = grpTpls.some(t => t.subjects.length > 0);
+            if (!hasAnySubject && defaultSubjs.length > 0 && grpTpls[0]) {
+              await prisma.groupTemplate.update({
+                where: { id: grpTpls[0].id },
+                data: {
+                  subjects: {
+                    create: defaultSubjs.map(s => ({
+                      subject: { connect: { id: s.id } },
+                    })),
+                  },
+                },
+              });
+            }
+          }
+        }
+      } catch (syncErr) {
+        console.warn('Auto-sync group templates warning:', syncErr);
+      }
+    }
+
     const where: any = {};
     if (groupId) where.groupId = groupId;
     if (modulo) where.modulo = parseInt(modulo);
@@ -75,6 +143,38 @@ export async function POST(request: Request) {
     const body = await request.json();
     const userId = await getUserId();
     
+    // Verificar si ya existe una plantilla para este grupo y módulo
+    const existing = await prisma.groupTemplate.findFirst({
+      where: {
+        groupId: body.groupId,
+        modulo: body.modulo
+      }
+    });
+
+    if (existing) {
+      // Reemplazar o actualizar la plantilla existente en lugar de crear un duplicado
+      await prisma.templateSubject.deleteMany({
+        where: { templateId: existing.id }
+      });
+
+      const template = await prisma.groupTemplate.update({
+        where: { id: existing.id },
+        data: {
+          turno: body.turno,
+          classroom: body.classroom,
+          startTime: body.startTime,
+          endTime: body.endTime,
+          createdById: userId,
+          subjects: {
+            create: body.subjectIds.map((id: string) => ({
+              subject: { connect: { id } }
+            }))
+          }
+        }
+      });
+      return NextResponse.json(template);
+    }
+
     const template = await prisma.groupTemplate.create({
       data: {
         groupId: body.groupId,

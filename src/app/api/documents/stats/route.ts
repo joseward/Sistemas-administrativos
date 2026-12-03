@@ -20,10 +20,10 @@ export async function GET(request: NextRequest) {
       'INFO_BANCO'
     ];
 
-    // Obtener todos los maestros activos o pendientes
+    // Obtener todos los maestros no inactivos (sincronizado con /documentos y Dashboard)
     const teachers = await prisma.teacher.findMany({
       where: {
-        contractStatus: { in: ['active', 'pending'] }
+        contractStatus: { not: 'inactive' }
       },
       include: {
         documents: true

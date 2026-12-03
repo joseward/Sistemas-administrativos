@@ -79,6 +79,35 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    // Si el usuario creado tiene rol 'docente', sincronizar su ficha en Teacher automáticamente
+    if (role === 'docente') {
+      try {
+        const existingTeacher = await prisma.teacher.findFirst({
+          where: { email: { equals: email.trim(), mode: 'insensitive' } },
+        });
+        if (!existingTeacher) {
+          let school = await prisma.school.findFirst();
+          if (!school) {
+            school = await prisma.school.create({
+              data: { name: 'Universidad Aztlán' },
+            });
+          }
+          await prisma.teacher.create({
+            data: {
+              schoolId: school.id,
+              firstName: firstName || email.split('@')[0],
+              lastName: lastName || '',
+              email: email.trim(),
+              contractStatus: (status || 'active') === 'active' ? 'active' : 'inactive',
+              createdByUserId: payload.id as string,
+            },
+          });
+        }
+      } catch (syncErr) {
+        console.warn('Error syncing teacher on user creation:', syncErr);
+      }
+    }
+
     return NextResponse.json(newUser, { status: 201 });
   } catch (error) {
     console.error('Error creating user:', error);

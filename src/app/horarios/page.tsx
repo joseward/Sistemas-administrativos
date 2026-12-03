@@ -5,9 +5,25 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Button, Badge, Modal, Input } from '@/components/ui';
 import { Select } from '@/components/ui/Select';
+import { 
+  Calendar, 
+  Table as TableIcon, 
+  UserCheck, 
+  X, 
+  Send, 
+  MapPin, 
+  CalendarX2, 
+  Link2, 
+  AlertCircle, 
+  Sparkles, 
+  ArrowLeft,
+  GraduationCap
+} from 'lucide-react';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/Tooltip';
 import { PrintGroups } from '@/components/horarios/PrintGroups';
 import { PrintTeachers } from '@/components/horarios/PrintTeachers';
+import { AssignmentMatrixTable } from '@/components/horarios/AssignmentMatrixTable';
+import { PublishSchedulesModal } from '@/components/horarios/PublishSchedulesModal';
 import { driver } from 'driver.js';
 import 'driver.js/dist/driver.css';
 import { cn } from '@/lib/utils';
@@ -38,21 +54,27 @@ function getTeacherColor(teacherId: string) {
 
 function HorariosContent() {
   const searchParams = useSearchParams();
-  const initialView = searchParams.get('view') as 'table' | 'week' | null;
+  const initialView = searchParams.get('view') as 'matrix' | 'table' | 'week' | null;
 
   const [teachers, setTeachers] = useState<any[]>([]);
   const [subjects, setSubjects] = useState<any[]>([]);
   const [groups, setGroups] = useState<any[]>([]);
+  const [classrooms, setClassrooms] = useState<any[]>([]);
+  const [careers, setCareers] = useState<any[]>([]);
+  const [activeAcademicYear, setActiveAcademicYear] = useState<string>('2026-2027');
   const [loadingTeachers, setLoadingTeachers] = useState(true);
   const [assignments, setAssignments] = useState<any[]>([]);
   const [dbTemplates, setDbTemplates] = useState<any[]>([]);
   const [teacherAvailability, setTeacherAvailability] = useState<any[]>([]);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   
   // Assign Preview State
   const [assignPreview, setAssignPreview] = useState<Omit<MockScheduleAssignment, 'id'> | null>(null);
-  const [viewMode, setViewMode] = useState<'table' | 'week'>(initialView === 'table' ? 'table' : 'week');
+  const [viewMode, setViewMode] = useState<'matrix' | 'week' | 'table'>(
+    initialView === 'table' ? 'table' : initialView === 'week' ? 'week' : 'matrix'
+  );
   const [filterTeacher, setFilterTeacher] = useState<string>('');
   const [filterGroup, setFilterGroup] = useState<string>('');
   const [isCapturing, setIsCapturing] = useState<boolean>(false);
@@ -69,6 +91,56 @@ function HorariosContent() {
     });
     return Array.from(map.entries());
   }, [subjects]);
+
+  const reloadScheduleData = () => {
+    const ts = Date.now();
+    const opts: RequestInit = { cache: 'no-store' };
+    Promise.all([
+      fetch(`/api/assignments?t=${ts}`, opts).then(res => res.json()),
+      fetch(`/api/availability?t=${ts}`, opts).then(res => res.json()),
+      fetch(`/api/subjects?t=${ts}`, opts).then(res => res.json()),
+      fetch(`/api/templates?t=${ts}`, opts).then(res => res.json()),
+      fetch(`/api/groups?t=${ts}`, opts).then(res => res.json()),
+      fetch(`/api/teachers?t=${ts}`, opts).then(res => res.json()),
+      fetch(`/api/classrooms?t=${ts}`, opts).then(res => res.json()),
+      fetch(`/api/careers?t=${ts}`, opts).then(res => res.json()),
+      fetch(`/api/academic-years?t=${ts}`, opts).then(res => res.json()),
+    ])
+    .then(([assignmentsRes, availabilityRes, subjectsData, templatesRes, groupsData, teachersRes, classroomsData, careersData, yearsData]) => {
+      if (Array.isArray(subjectsData)) setSubjects(subjectsData);
+      if (templatesRes && !templatesRes.error) setDbTemplates(templatesRes.data || templatesRes || []);
+      if (Array.isArray(groupsData)) setGroups(groupsData);
+      if (teachersRes && teachersRes.success && Array.isArray(teachersRes.data)) {
+        setTeachers(teachersRes.data);
+      }
+      if (Array.isArray(classroomsData)) {
+        const sortedRooms = [...classroomsData].sort((a, b) =>
+          String(a?.name || '').localeCompare(String(b?.name || ''), 'es', {
+            numeric: true,
+            sensitivity: 'base',
+          })
+        );
+        setClassrooms(sortedRooms);
+      }
+      if (Array.isArray(careersData)) setCareers(careersData);
+      if (Array.isArray(yearsData) && yearsData.length > 0) {
+        const active = yearsData.find((y: any) => y.isActive) || yearsData[0];
+        if (active?.value) setActiveAcademicYear(active.value);
+      }
+      
+      let loaded: any[] = [];
+      if (assignmentsRes.success) {
+        loaded.push(...assignmentsRes.data);
+      }
+      setAssignments(loaded);
+
+      if (availabilityRes.success) {
+        setTeacherAvailability(availabilityRes.data);
+      }
+    })
+    .catch(err => console.error("Error fetching schedule data", err))
+    .finally(() => setLoadingTeachers(false));
+  };
 
   const getSubjectById = (id: string) => subjects.find(s => s.id === id);
 
@@ -130,39 +202,14 @@ function HorariosContent() {
   }, [assignments, groups, dbTemplates, subjects]);
 
   useEffect(() => {
-    fetch('/api/teachers')
-      .then(res => res.json())
-      .then(data => {
-        if (data.success) {
-          setTeachers(data.data);
-        }
-      })
-      .catch(err => console.error("Error fetching teachers", err))
-      .finally(() => setLoadingTeachers(false));
-
-    Promise.all([
-      fetch('/api/assignments').then(res => res.json()),
-      fetch('/api/availability').then(res => res.json()),
-      fetch('/api/subjects').then(res => res.json()),
-      fetch('/api/templates').then(res => res.json()),
-      fetch('/api/groups').then(res => res.json())
-    ])
-    .then(([assignmentsRes, availabilityRes, subjectsData, templatesRes, groupsData]) => {
-      if (Array.isArray(subjectsData)) setSubjects(subjectsData);
-      if (templatesRes && !templatesRes.error) setDbTemplates(templatesRes.data || templatesRes || []);
-      if (Array.isArray(groupsData)) setGroups(groupsData);
-      
-      let loaded: any[] = [];
-      if (assignmentsRes.success) {
-        loaded.push(...assignmentsRes.data);
-      }
-      setAssignments(loaded);
-
-      if (availabilityRes.success) {
-        setTeacherAvailability(availabilityRes.data);
-      }
-    })
-    .catch(err => console.error("Error fetching schedule data", err));
+    reloadScheduleData();
+    const handleSync = () => reloadScheduleData();
+    window.addEventListener('catalog-updated', handleSync);
+    window.addEventListener('focus', handleSync);
+    return () => {
+      window.removeEventListener('catalog-updated', handleSync);
+      window.removeEventListener('focus', handleSync);
+    };
   }, []);
 
   useEffect(() => {
@@ -308,7 +355,7 @@ function HorariosContent() {
           });
         })
       ).then(() => {
-        alert(`✨ Magia completada: Se asignaron y GUARDARON ${newAssignedCount} materias a los horarios disponibles.`);
+        alert(`Asignación completada: Se asignaron y guardaron ${newAssignedCount} materias a los horarios disponibles.`);
       }).catch(err => {
         console.error(err);
         alert('Se asignaron localmente pero hubo un error al guardar en la base de datos.');
@@ -402,7 +449,7 @@ function HorariosContent() {
       body: JSON.stringify(preview)
     })
     .catch(console.error)
-    .finally(() => refreshData());
+    .finally(() => reloadScheduleData());
   };
 
   const getSuggestedTeachers = () => {
@@ -460,75 +507,80 @@ function HorariosContent() {
 
 
 
-  const handlePublishSchedules = async () => {
-    // 1. Determinar qué maestro(s) se van a publicar
-    let teachersToPublish = [];
-    if (filterTeacher) {
-      const t = teachers.find(t => t.id === filterTeacher);
-      if (t) teachersToPublish.push(t);
-    } else {
-      teachersToPublish = activeTeachers;
-    }
-
-    if (teachersToPublish.length === 0) return;
-
-    // 2. Verificar horas libres no asignadas
-    // Un maestro tiene horas libres si tiene bloques de availability que NO están cubiertos por assignments
-    let hasUnassignedHours = false;
-    for (const t of teachersToPublish) {
-      const availabilities = teacherAvailability.filter(av => av.teacherId === t.id);
-      const teacherAssignments = assignments.filter(a => a.teacherId === t.id && !a.isAvailable);
-
-      // Una heurística simple: sumar minutos de disponibilidad vs minutos asignados
-      const timeToMinutes = (timeStr: string) => {
-        if (!timeStr) return 0;
-        const [h, m] = timeStr.split(':').map(Number);
-        return h * 60 + m;
-      };
-
-      let totalAvailMinutes = 0;
-      availabilities.forEach(av => {
-        totalAvailMinutes += timeToMinutes(av.endTime) - timeToMinutes(av.startTime);
-      });
-
-      let totalAssignedMinutes = 0;
-      teacherAssignments.forEach(a => {
-        totalAssignedMinutes += timeToMinutes(a.endTime) - timeToMinutes(a.startTime);
-      });
-
-      // Permitimos un margen de error (ej. 30 minutos) por tiempos de receso
-      if (totalAvailMinutes - totalAssignedMinutes > 30) {
-        hasUnassignedHours = true;
-        break;
-      }
-    }
-
-    if (hasUnassignedHours) {
-      if (!confirm('A uno o más maestros seleccionados aún les quedan horas disponibles sin asignar. ¿Estás seguro de que deseas enviarles su horario en este estado?')) {
-        return;
-      }
-    } else {
-      if (!confirm(`¿Estás seguro de enviar los horarios a ${filterTeacher ? 'este maestro' : 'todos los maestros'}?`)) {
-        return;
-      }
-    }
-
+  // Handlers para la Matriz Inteligente de Asignación (1-Click)
+  const handleMatrixAssign = async (assignmentData: any) => {
     try {
-      const res = await fetch('/api/teachers/publish-schedules', {
+      const res = await fetch('/api/assignments/single', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ teacherId: filterTeacher || null })
+        body: JSON.stringify(assignmentData),
       });
       const data = await res.json();
       if (data.success) {
-        alert('¡Horarios enviados y publicados correctamente!');
+        // Refrescar asignaciones locales
+        const resAsg = await fetch('/api/assignments').then(r => r.json());
+        if (resAsg.success) {
+          setAssignments(resAsg.data);
+        }
+        return true;
       } else {
-        alert('Error al publicar: ' + data.error);
+        alert('Error al asignar: ' + (data.error || 'Ocurrió un error'));
+        return false;
       }
-    } catch (e) {
-      console.error(e);
-      alert('Error inesperado al enviar horarios.');
+    } catch (err) {
+      console.error('Error in handleMatrixAssign:', err);
+      alert('Error de conexión al asignar materia.');
+      return false;
     }
+  };
+
+  const handleMatrixUnassign = async (assignment: any) => {
+    try {
+      const preview = { ...assignment, teacherId: null };
+      const res = await fetch('/api/assignments/single', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(preview),
+      });
+      const data = await res.json();
+      if (data.success) {
+        const resAsg = await fetch('/api/assignments').then(r => r.json());
+        if (resAsg.success) {
+          setAssignments(resAsg.data);
+        }
+        return true;
+      } else {
+        alert('Error al desasignar: ' + (data.error || 'Ocurrió un error'));
+        return false;
+      }
+    } catch (err) {
+      console.error('Error in handleMatrixUnassign:', err);
+      alert('Error de conexión al desasignar materia.');
+      return false;
+    }
+  };
+
+  // Resumen en tiempo real de estado de publicación de horarios
+  const publishSummary = useMemo(() => {
+    const teacherIdsWithClasses = new Set(
+      assignments.filter(a => a.teacherId && !a.isAvailable).map(a => a.teacherId)
+    );
+    const activeWithClasses = teachers.filter(
+      t => t.contractStatus !== 'inactive' && teacherIdsWithClasses.has(t.id)
+    );
+    const publishedCount = activeWithClasses.filter(t => Boolean(t.schedulesPublishedAt)).length;
+    const pendingCount = activeWithClasses.length - publishedCount;
+    const selectedTeacher = filterTeacher ? teachers.find(t => t.id === filterTeacher) : null;
+    return {
+      totalWithClasses: activeWithClasses.length,
+      publishedCount,
+      pendingCount,
+      selectedTeacherPublished: Boolean(selectedTeacher?.schedulesPublishedAt),
+    };
+  }, [teachers, assignments, filterTeacher]);
+
+  const handlePublishSchedules = () => {
+    setIsPublishModalOpen(true);
   };
 
   const handlePrint = (mode: 'groups' | 'teachers', targetId: string | null = null) => {
@@ -576,14 +628,17 @@ function HorariosContent() {
           href="/"
           className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-800 font-medium mb-6 transition-colors group"
         >
-          <span className="text-xl group-hover:-translate-x-1 transition-transform">←</span>
+          <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
           Regresar al inicio
         </Link>
 
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
           <div>
-            <h1 className="text-4xl font-bold text-[#061266]">📅 Gestión de Horarios</h1>
+            <h1 className="text-4xl font-bold text-[#061266] flex items-center gap-3">
+              <Calendar className="w-9 h-9 text-blue-600" />
+              Gestión de Horarios
+            </h1>
             <p className="text-gray-600 mt-2">
               Asigna horarios vinculando Maestro → Materia → Grupo. Se validan conflictos automáticamente.
             </p>
@@ -594,28 +649,42 @@ function HorariosContent() {
         <div id="filtros-horarios" className="bg-white rounded-lg shadow-md p-4 mb-6">
           <div className="flex flex-wrap items-center gap-4">
             {/* Toggle de vista */}
-            <div className="flex rounded-lg border border-gray-300 overflow-hidden">
+            <div className="flex rounded-xl border border-gray-300 overflow-hidden shadow-xs bg-gray-50 p-1 gap-1">
+              <button
+                onClick={() => setViewMode('matrix')}
+                className={cn(
+                  'px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5',
+                  viewMode === 'matrix'
+                    ? 'bg-[#061266] text-white shadow-sm'
+                    : 'text-gray-600 hover:text-gray-900 hover:bg-white/60'
+                )}
+              >
+                <TableIcon className="w-4 h-4" />
+                Matriz Inteligente
+              </button>
               <button
                 onClick={() => setViewMode('week')}
                 className={cn(
-                  'px-4 py-2 text-sm font-medium transition-colors',
+                  'px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5',
                   viewMode === 'week'
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-white text-gray-700 hover:bg-gray-50'
+                    ? 'bg-[#061266] text-white shadow-sm'
+                    : 'text-gray-600 hover:text-gray-900 hover:bg-white/60'
                 )}
               >
-                📅 Vista Semanal
+                <Calendar className="w-4 h-4" />
+                Vista Semanal
               </button>
               <button
                 onClick={() => setViewMode('table')}
                 className={cn(
-                  'px-4 py-2 text-sm font-medium transition-colors',
+                  'px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5',
                   viewMode === 'table'
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-white text-gray-700 hover:bg-gray-50'
+                    ? 'bg-[#061266] text-white shadow-sm'
+                    : 'text-gray-600 hover:text-gray-900 hover:bg-white/60'
                 )}
               >
-                📋 Vista Tabla
+                <UserCheck className="w-4 h-4" />
+                Vista por Docente
               </button>
             </div>
 
@@ -669,9 +738,10 @@ function HorariosContent() {
             {(filterTeacher || filterGroup) && (
               <button
                 onClick={() => { setFilterTeacher(''); setFilterGroup(''); }}
-                className="text-sm text-red-600 hover:text-red-800 font-medium ml-2"
+                className="text-sm text-red-600 hover:text-red-800 font-medium ml-2 inline-flex items-center gap-1"
               >
-                ✕ Limpiar filtros
+                <X className="w-3.5 h-3.5" />
+                Limpiar filtros
               </button>
             )}
 
@@ -689,35 +759,72 @@ function HorariosContent() {
             </div>
             <div className="bg-white rounded-lg shadow-sm p-4 border-l-4 border-emerald-500 flex flex-col justify-center">
               <p className="text-sm font-medium text-gray-500">Maestros con Horarios</p>
-              <p className="text-2xl font-bold text-gray-900 mt-1">
-                {new Set(assignments.filter(a => a.isAvailable).map(a => a.teacherId)).size}
-              </p>
+              <div className="flex items-baseline gap-2 mt-1">
+                <p className="text-2xl font-bold text-gray-900">
+                  {publishSummary.totalWithClasses}
+                </p>
+                <span className="text-xs font-medium text-emerald-700">
+                  ({publishSummary.publishedCount} publicado{publishSummary.publishedCount === 1 ? '' : 's'})
+                </span>
+              </div>
             </div>
             <div className="bg-white rounded-lg shadow-sm p-4 border-l-4 border-purple-500 flex flex-col justify-center">
               <div className="flex justify-between items-start">
                 <div>
-                  <p className="text-sm font-medium text-gray-500">Aulas Asignadas</p>
+                  <p className="text-sm font-medium text-gray-500">Aulas en Uso</p>
                   <p className="text-2xl font-bold text-gray-900 mt-1">
-                    {new Set(assignments.filter(a => a.classroom).map(a => a.classroom)).size} <span className="text-xl text-gray-400">/ 10</span>
+                    {new Set(assignments.filter(a => a.teacherId && !a.isAvailable && a.classroom).map(a => a.classroom)).size}{' '}
+                    <span className="text-xl text-gray-400">/ {classrooms.length}</span>
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-[10px] text-gray-400 font-medium">AULAS</p>
-                  <p className="text-xs text-amber-600 mt-0.5">Pendiente BD</p>
+                  <p className="text-[10px] text-gray-400 font-medium">CATÁLOGO</p>
+                  <p className="text-xs text-emerald-600 font-medium mt-0.5">Sincronizado BD</p>
                 </div>
               </div>
             </div>
             <div className="flex flex-col justify-center gap-2">
               <Button 
                 onClick={() => handlePublishSchedules()} 
-                className="w-full h-full text-sm flex-col py-3 bg-[#061266] hover:bg-blue-900"
+                className="w-full h-full text-sm flex-col py-3 bg-[#061266] hover:bg-blue-900 text-white"
               >
-                <span className="text-xl mb-1">📬</span>
-                {filterTeacher ? 'Enviar Horario a Docente' : 'Enviar Horarios a Todos'}
+                <div className="flex items-center gap-2 font-bold">
+                  <Send className="w-4 h-4 text-white" />
+                  <span>{filterTeacher ? 'Validar y Enviar a Docente' : 'Validar y Enviar Horarios'}</span>
+                </div>
+                <span className="text-[11px] font-medium text-blue-200 mt-1">
+                  {filterTeacher
+                    ? publishSummary.selectedTeacherPublished
+                      ? 'Ya visible en Portal Docente'
+                      : 'En borrador · pendiente de envío'
+                    : publishSummary.pendingCount > 0
+                      ? `${publishSummary.pendingCount} pendiente${publishSummary.pendingCount === 1 ? '' : 's'} de publicar`
+                      : publishSummary.publishedCount > 0
+                        ? `${publishSummary.publishedCount} publicado${publishSummary.publishedCount === 1 ? '' : 's'} en portal`
+                        : 'Sin horarios asignados aún'}
+                </span>
               </Button>
             </div>
           </div>
         </div>
+
+        {/* ============ VISTA MATRIZ INTELIGENTE (Opción 1) ============ */}
+        {viewMode === 'matrix' && (
+          <AssignmentMatrixTable
+            templates={dbTemplates}
+            groups={groups}
+            subjects={subjects}
+            teachers={teachers}
+            assignments={assignments}
+            teacherAvailability={teacherAvailability}
+            classrooms={classrooms}
+            careers={careers}
+            academicYear={activeAcademicYear}
+            onAssign={handleMatrixAssign}
+            onUnassign={handleMatrixUnassign}
+            onRefreshData={reloadScheduleData}
+          />
+        )}
 
         {/* ============ VISTA SEMANAL ============ */}
         {viewMode === 'week' && (
@@ -772,8 +879,9 @@ function HorariosContent() {
                                     {group?.name} · {a.startTime}-{a.endTime}
                                   </p>
                                   {a.classroom && (
-                                    <p className="text-[10px] text-gray-400 leading-tight">
-                                      📍 {a.classroom}
+                                    <p className="text-[10px] text-gray-400 leading-tight flex items-center gap-0.5">
+                                      <MapPin className="w-2.5 h-2.5 inline text-gray-400 flex-shrink-0" />
+                                      {a.classroom}
                                     </p>
                                   )}
                                 </div>
@@ -823,7 +931,9 @@ function HorariosContent() {
               if (teachersInView.length === 0) {
                 return (
                   <div className="bg-white rounded-xl shadow-md p-16 text-center border border-gray-100">
-                    <div className="text-6xl mb-4">🗓️</div>
+                    <div className="w-16 h-16 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-4">
+                      <CalendarX2 className="w-8 h-8" />
+                    </div>
                     <h3 className="text-xl font-bold text-gray-800 mb-2">No hay horarios disponibles</h3>
                     <p className="text-sm text-gray-500">
                       {filterTeacher ? 'Este docente no ha enviado su disponibilidad o no tienes grupos seleccionados.' : 'No hay docentes con disponibilidad o clases que coincidan con los filtros.'}
@@ -921,7 +1031,7 @@ function HorariosContent() {
                                               }
                                             }}
                                           >
-                                            <option value="">➕ Asignar nueva clase en este bloque...</option>
+                                            <option value="">+ Asignar nueva clase en este bloque...</option>
                                             {availableTemplateSlots.map(([groupName, options]) => (
                                               <optgroup key={groupName} label={groupName}>
                                                 {options.map((opt: any) => (
@@ -949,7 +1059,7 @@ function HorariosContent() {
                                             <td className="px-6 py-2">
                                               <div className="flex items-center gap-2">
                                                 <div className="flex-1 px-3 py-2 border rounded-lg text-sm font-medium bg-white border-blue-300 text-blue-900 shadow-sm truncate flex justify-between items-center">
-                                      <span>🎓 Mód {a.modulo} | {assignedGroup?.name} - {assignedSubject?.name} ({a.classroom}) {a.fusionGroupId && <span className="ml-2 text-orange-500" title="Clase Fusionada">🔗</span>}</span>
+                                      <span className="flex items-center gap-1.5"><GraduationCap className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" /> Mód {a.modulo} | {assignedGroup?.name} - {assignedSubject?.name} ({a.classroom}) {a.fusionGroupId && <span className="ml-2 inline-flex items-center text-orange-500" title="Clase Fusionada"><Link2 className="w-3.5 h-3.5" /></span>}</span>
                                                   {a.createdBy && (
                                                     <span className="text-xs text-blue-600 font-normal italic print:hidden pl-2 border-l border-blue-200">
                                                       Asignado por: {a.createdBy.firstName || a.createdBy.email.split('@')[0]}
@@ -966,7 +1076,7 @@ function HorariosContent() {
                                                         method: 'POST',
                                                         headers: { 'Content-Type': 'application/json' },
                                                         body: JSON.stringify(preview)
-                                                      }).catch(console.error).finally(() => refreshData());
+                                                      }).catch(console.error).finally(() => reloadScheduleData());
                                                     } else {
                                                       const newAsg = assignments.filter(x => x.id !== a.id);
                                                       setAssignments(newAsg);
@@ -980,7 +1090,7 @@ function HorariosContent() {
                                                   className="px-3 py-2 text-red-600 hover:bg-red-50 rounded-lg font-bold border border-transparent hover:border-red-200 transition-colors"
                                                   title="Eliminar Asignación"
                                                 >
-                                                  ✕
+                                                  <X className="w-4 h-4" />
                                                 </button>
                                               </div>
                                             </td>
@@ -1008,7 +1118,7 @@ function HorariosContent() {
                                       <td className="px-6 py-2">
                                         <div className="flex items-center gap-2">
                                           <div className="flex-1 px-3 py-2 border rounded-lg text-sm font-medium bg-white border-red-300 text-red-900 shadow-sm truncate flex justify-between items-center">
-                                            <span>🎓 Mód {a.modulo} | {assignedGroup?.name} - {assignedSubject?.name} ({a.classroom}) {a.fusionGroupId && <span className="ml-2 text-orange-500" title="Clase Fusionada">🔗</span>}</span>
+                                            <span className="flex items-center gap-1.5"><GraduationCap className="w-3.5 h-3.5 text-red-600 flex-shrink-0" /> Mód {a.modulo} | {assignedGroup?.name} - {assignedSubject?.name} ({a.classroom}) {a.fusionGroupId && <span className="ml-2 inline-flex items-center text-orange-500" title="Clase Fusionada"><Link2 className="w-3.5 h-3.5" /></span>}</span>
                                             {a.createdBy && (
                                               <span className="text-xs text-red-600 font-normal italic print:hidden pl-2 border-l border-red-200">
                                                 Asignado por: {a.createdBy.firstName || a.createdBy.email.split('@')[0]}
@@ -1025,7 +1135,7 @@ function HorariosContent() {
                                                   method: 'POST',
                                                   headers: { 'Content-Type': 'application/json' },
                                                   body: JSON.stringify(preview)
-                                                }).catch(console.error).finally(() => refreshData());
+                                                }).catch(console.error).finally(() => reloadScheduleData());
                                               } else {
                                                 const newAsg = assignments.filter(x => x.id !== a.id);
                                                 setAssignments(newAsg);
@@ -1039,7 +1149,7 @@ function HorariosContent() {
                                             className="px-3 py-2 text-red-600 hover:bg-red-50 rounded-lg font-bold border border-transparent hover:border-red-200 transition-colors"
                                             title="Eliminar Asignación"
                                           >
-                                            ✕
+                                            <X className="w-4 h-4" />
                                           </button>
                                         </div>
                                       </td>
@@ -1079,8 +1189,9 @@ function HorariosContent() {
       >
         <div className="space-y-4">
           {formError && (
-            <div className="p-3 bg-red-50 border border-red-300 rounded-lg text-red-700 text-sm">
-              ⚠️ {formError}
+            <div className="p-3 bg-red-50 border border-red-300 rounded-lg text-red-700 text-sm flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              <span>{formError}</span>
             </div>
           )}
 
@@ -1098,9 +1209,10 @@ function HorariosContent() {
                       setFormError('No hay maestros disponibles para este horario.');
                     }
                   }}
-                  className="text-xs font-semibold text-emerald-600 hover:text-emerald-800 bg-emerald-50 px-2 py-1 rounded"
+                  className="text-xs font-semibold text-emerald-600 hover:text-emerald-800 bg-emerald-50 px-2 py-1 rounded inline-flex items-center gap-1"
                 >
-                  ✨ Sugerir Maestro
+                  <Sparkles className="w-3 h-3 text-emerald-600" />
+                  Sugerir Maestro
                 </button>
               )}
             </div>
@@ -1111,10 +1223,10 @@ function HorariosContent() {
             >
               <option value="">Seleccionar maestro...</option>
               {suggestedTeachers.length > 0 && formData.scheduleDay !== '' && (
-                <optgroup label="✅ Maestros Disponibles (Sugeridos)">
+                <optgroup label="Maestros Disponibles (Sugeridos)">
                   {suggestedTeachers.map(t => (
                     <option key={`sug-${t.id}`} value={t.id}>
-                      {t.firstName} {t.lastName} — {t.specialization}
+                      {t.firstName} {t.lastName}
                     </option>
                   ))}
                 </optgroup>
@@ -1122,14 +1234,15 @@ function HorariosContent() {
               <optgroup label="Todos los maestros">
                 {activeTeachers.map((t) => (
                   <option key={t.id} value={t.id}>
-                    {t.firstName} {t.lastName} — {t.specialization}
+                    {t.firstName} {t.lastName}
                   </option>
                 ))}
               </optgroup>
             </select>
             {activeTeachers.length === 0 && (
-              <p className="text-xs text-amber-600 mt-1">
-                ⚠️ No hay maestros activos. Ve a la sección de Maestros para activar alguno.
+              <p className="text-xs text-amber-600 mt-1 flex items-center gap-1">
+                <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                No hay maestros activos. Ve a la sección de Maestros para activar alguno.
               </p>
             )}
           </div>
@@ -1207,7 +1320,7 @@ function HorariosContent() {
         <Modal 
           isOpen={!!assignPreview} 
           onClose={() => setAssignPreview(null)} 
-          title="✨ Vista Previa de Asignación"
+          title="Vista Previa de Asignación"
         >
           <div className="p-6">
             <div className="bg-emerald-50 border-l-4 border-emerald-500 p-4 mb-6 rounded-r-lg">
@@ -1253,6 +1366,19 @@ function HorariosContent() {
           </div>
         </Modal>
       )}
+
+      {/* Modal de Validación Previa y Envío de Horarios al Portal Docente */}
+      <PublishSchedulesModal
+        isOpen={isPublishModalOpen}
+        onClose={() => setIsPublishModalOpen(false)}
+        teachers={teachers}
+        assignments={assignments}
+        teacherAvailability={teacherAvailability}
+        subjects={subjects.length > 0 ? subjects : MOCK_SUBJECTS}
+        groups={groups}
+        filterTeacherId={filterTeacher || undefined}
+        onPublished={reloadScheduleData}
+      />
     </div>
     
     {printMode === 'groups' && (
@@ -1260,6 +1386,7 @@ function HorariosContent() {
         assignments={assignments.filter(a => printTargetId ? a.groupId === printTargetId : (filterGroup ? a.groupId === filterGroup : true))} 
         teachers={teachers}
         subjects={subjects.length > 0 ? subjects : MOCK_SUBJECTS}
+        groups={groups}
         isCapturing={isCapturing && printMode === 'groups'} 
       />
     )}
@@ -1268,6 +1395,7 @@ function HorariosContent() {
         assignments={assignments.filter(a => printTargetId ? a.teacherId === printTargetId : (filterTeacher ? a.teacherId === filterTeacher : true))} 
         teachers={teachers}
         subjects={subjects.length > 0 ? subjects : MOCK_SUBJECTS}
+        groups={groups}
         isCapturing={isCapturing && printMode === 'teachers'} 
       />
     )}

@@ -3,6 +3,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui';
+import { CheckSquare, Printer, ClipboardList, ArrowLeft } from 'lucide-react';
 
 const DAYS_OF_WEEK: Record<number, string> = {
   0: 'Lunes',
@@ -14,9 +15,39 @@ const DAYS_OF_WEEK: Record<number, string> = {
   6: 'Domingo'
 };
 
+const consolidateAttendanceItems = (rawItems: any[]) => {
+  const fusionMap = new Map<string, any[]>();
+  const standalone: any[][] = [];
+
+  rawItems.forEach(item => {
+    if (item.fusionGroupId) {
+      if (!fusionMap.has(item.fusionGroupId)) fusionMap.set(item.fusionGroupId, []);
+      fusionMap.get(item.fusionGroupId)!.push(item);
+    } else {
+      standalone.push([item]);
+    }
+  });
+
+  return [...standalone, ...Array.from(fusionMap.values())].map(groupList => {
+    const first = groupList[0];
+    const combinedGroups = groupList
+      .map(g => `${g.group?.career?.name || ''} - ${g.group?.name || ''}`.trim())
+      .filter(Boolean)
+      .join(' / ');
+    return {
+      ...first,
+      combinedGroupLabel:
+        groupList.length > 1
+          ? `${combinedGroups} (CLASE FUSIONADA)`
+          : combinedGroups,
+    };
+  });
+};
+
 const TeacherAttendanceSheet = ({ teacher, assignments, selectedDate, isLast = true }: { teacher: any, assignments: any[], selectedDate: string, isLast?: boolean }) => {
   // Ajustar la fecha para evitar el desfase por zona horaria agregando T12:00:00
   const dateObj = new Date(selectedDate + 'T12:00:00');
+  const consolidated = consolidateAttendanceItems(assignments);
   
   return (
     <div className={`bg-white rounded-lg shadow-lg p-8 print:shadow-none print:p-0 ${!isLast ? 'print:break-after-page' : ''} mb-8`}>
@@ -39,7 +70,6 @@ const TeacherAttendanceSheet = ({ teacher, assignments, selectedDate, isLast = t
         </div>
         <div className="space-y-2">
           <p><span className="font-bold text-gray-700 w-24 inline-block">Teléfono:</span> {teacher.phone || 'N/A'}</p>
-          <p><span className="font-bold text-gray-700 w-24 inline-block">Especialidad:</span> {teacher.specialization || 'N/A'}</p>
         </div>
       </div>
 
@@ -50,26 +80,25 @@ const TeacherAttendanceSheet = ({ teacher, assignments, selectedDate, isLast = t
             <tr className="bg-gray-100 print:bg-gray-100">
               <th className="border border-gray-400 px-3 py-2 w-12 text-center">No.</th>
               <th className="border border-gray-400 px-3 py-2 text-left">Materia / Grupo</th>
-              <th className="border border-gray-400 px-3 py-2 w-48 text-center">Horario de la Materia</th>
+              <th className="border border-gray-400 px-3 py-2 w-44 text-center">Horario y Aula</th>
               <th className="border border-gray-400 px-3 py-2 w-24 text-center">Asistencia</th>
               <th className="border border-gray-400 px-3 py-2 w-48 text-center">Firma del Docente</th>
             </tr>
           </thead>
           <tbody>
-            {assignments.map((assignment, idx) => {
+            {consolidated.map((assignment, idx) => {
               const subjectName = assignment.subject?.name || 'Materia desconocida';
-              const groupName = assignment.group?.name || '';
-              const careerName = assignment.group?.career?.name || '';
               return (
                 <tr key={assignment.id} className="print:break-inside-avoid">
                   <td className="border border-gray-400 px-3 py-4 text-center">{idx + 1}</td>
                   <td className="border border-gray-400 px-3 py-4 uppercase">
-                    <div className="font-bold">{subjectName}</div>
-                    <div className="text-xs text-gray-600 mt-1">{careerName} - {groupName}</div>
+                    <div className="font-bold">{subjectName} <span className="text-xs font-normal text-gray-500">(Mód. {assignment.modulo || 1})</span></div>
+                    <div className="text-xs text-gray-600 mt-1">{assignment.combinedGroupLabel}</div>
                   </td>
                   <td className="border border-gray-400 px-3 py-4 text-center text-gray-800 uppercase">
-                    {assignment.scheduleDay != null ? DAYS_OF_WEEK[assignment.scheduleDay] : '---'}<br/>
+                    {assignment.scheduleDay != null && assignment.scheduleDay >= 0 ? DAYS_OF_WEEK[assignment.scheduleDay] : '---'}<br/>
                     {assignment.startTime && assignment.endTime ? `${assignment.startTime} a ${assignment.endTime} hrs.` : '---'}
+                    {assignment.classroom && <div className="text-xs font-bold text-gray-700 mt-0.5">Aula: {assignment.classroom}</div>}
                   </td>
                   <td className="border border-gray-400 px-3 py-4 text-center">
                      <div className="w-6 h-6 border-2 border-gray-400 mx-auto rounded-sm print:border-black"></div>
@@ -108,23 +137,35 @@ export default function AsistenciaPage() {
   const [assignments, setAssignments] = useState<any[]>([]);
 
   useEffect(() => {
-    fetch('/api/teachers')
-      .then(res => res.json())
-      .then(data => {
-        if (data.success) {
-          setTeachers(data.data);
-        }
-      })
-      .catch(err => console.error("Error fetching teachers", err));
+    const loadData = () => {
+      const ts = Date.now();
+      const opts: RequestInit = { cache: 'no-store' };
+      fetch(`/api/teachers?t=${ts}`, opts)
+        .then(res => res.json())
+        .then(data => {
+          if (data.success) {
+            setTeachers(data.data);
+          }
+        })
+        .catch(err => console.error("Error fetching teachers", err));
 
-    fetch('/api/assignments')
-      .then(res => res.json())
-      .then(data => {
-        if (data.success) {
-          setAssignments(data.data);
-        }
-      })
-      .catch(err => console.error("Error fetching assignments", err));
+      fetch(`/api/assignments?t=${ts}`, opts)
+        .then(res => res.json())
+        .then(data => {
+          if (data.success) {
+            setAssignments(data.data);
+          }
+        })
+        .catch(err => console.error("Error fetching assignments", err));
+    };
+
+    loadData();
+    window.addEventListener('catalog-updated', loadData);
+    window.addEventListener('focus', loadData);
+    return () => {
+      window.removeEventListener('catalog-updated', loadData);
+      window.removeEventListener('focus', loadData);
+    };
   }, []);
 
   // Obtener docentes que tienen clases asignadas
@@ -155,13 +196,16 @@ export default function AsistenciaPage() {
             href="/"
             className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-800 font-medium mb-6 transition-colors group"
           >
-            <span className="text-xl group-hover:-translate-x-1 transition-transform">←</span>
+            <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
             Regresar al inicio
           </Link>
 
           <div className="flex items-center justify-between mb-8">
             <div>
-              <h1 className="text-4xl font-bold text-[#061266]">✅ Control de Asistencia</h1>
+              <h1 className="text-4xl font-bold text-[#061266] flex items-center gap-3">
+                <CheckSquare className="w-9 h-9 text-emerald-600" />
+                Control de Asistencia
+              </h1>
               <p className="text-gray-600 mt-2">
                 Selecciona un maestro y su clase para generar la lista de asistencia imprimible.
               </p>
@@ -180,7 +224,7 @@ export default function AsistenciaPage() {
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900 bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 >
                   <option value="">-- Elija un maestro --</option>
-                  <option value="todos" className="font-bold text-blue-600">🖨️ TODOS LOS MAESTROS (Lote)</option>
+                  <option value="todos" className="font-bold text-blue-600">TODOS LOS MAESTROS (Lote completo)</option>
                   {teachersWithAssignments.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.firstName} {t.lastName}
@@ -207,7 +251,8 @@ export default function AsistenciaPage() {
                     disabled={!selectedTeacherId}
                     className="flex items-center gap-2"
                   >
-                    🖨️ Imprimir
+                    <Printer className="w-4 h-4" />
+                    Imprimir
                   </Button>
                 </div>
               </div>
@@ -221,7 +266,9 @@ export default function AsistenciaPage() {
         {selectedTeacherId === 'todos' ? (
           <>
             <div className="bg-white rounded-lg shadow-md p-16 text-center border-2 border-blue-200 mt-8 print:hidden">
-              <div className="text-5xl mb-4">🖨️</div>
+              <div className="w-16 h-16 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-4">
+                <Printer className="w-8 h-8" />
+              </div>
               <h3 className="text-xl font-bold text-gray-800 mb-2">Impresión por Lote Lista</h3>
               <p className="text-gray-500 mb-6 max-w-lg mx-auto">
                 Se generarán las listas de asistencia para todos los <b>{teachersWithAssignments.length} maestros</b> con clases asignadas.
@@ -259,7 +306,9 @@ export default function AsistenciaPage() {
         {/* Mensaje cuando no hay nada seleccionado */}
         {!selectedTeacherId && (
           <div className="bg-white rounded-lg shadow-md p-16 text-center border-2 border-dashed border-gray-200 mt-8 print:hidden">
-            <div className="text-5xl mb-4">📋</div>
+            <div className="w-16 h-16 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center mx-auto mb-4">
+              <ClipboardList className="w-8 h-8" />
+            </div>
             <h3 className="text-xl font-bold text-gray-800 mb-2">No hay maestro seleccionado</h3>
             <p className="text-gray-500">
               Selecciona un maestro en la parte superior para generar su reporte de asistencia.

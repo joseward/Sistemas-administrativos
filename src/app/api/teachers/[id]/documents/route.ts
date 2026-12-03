@@ -1,14 +1,79 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { supabase, supabaseAdmin } from '@/lib/supabase';
+import { jwtVerify } from 'jose';
+
+const JWT_SECRET = process.env.JWT_SECRET || 'fallback-secret';
+const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB máximo por archivo
+
+const ALLOWED_DOCUMENT_TYPES = new Set([
+  'CV',
+  'ACTA_NACIMIENTO',
+  'INE',
+  'COMPROBANTE_DOMICILIO',
+  'CONSTANCIA_FISCAL',
+  'CURP',
+  'TITULO',
+  'CEDULA',
+  'REGISTRO_PROFESIONAL',
+  'INFO_BANCO',
+]);
+
+const ALLOWED_EXTENSIONS = new Set(['pdf', 'doc', 'docx']);
+
+const ALLOWED_MIME_TYPES = new Set([
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+]);
+
+// Verificar que el usuario autenticado tenga permiso sobre el expediente de este docente (Previene IDOR)
+async function authorizeTeacherAccess(
+  request: NextRequest,
+  targetTeacherId: string
+): Promise<{ authorized: boolean; status: number; error?: string }> {
+  const token = request.cookies.get('auth-token')?.value;
+  if (!token) {
+    return { authorized: false, status: 401, error: 'No autorizado' };
+  }
+
+  try {
+    const { payload } = await jwtVerify(token, new TextEncoder().encode(JWT_SECRET));
+    if (payload.role === 'admin') {
+      return { authorized: true, status: 200 };
+    }
+
+    if (payload.role === 'docente' && payload.email) {
+      const ownTeacher = await prisma.teacher.findFirst({
+        where: { email: { equals: (payload.email as string).trim(), mode: 'insensitive' } },
+        select: { id: true },
+      });
+      if (ownTeacher && ownTeacher.id === targetTeacherId) {
+        return { authorized: true, status: 200 };
+      }
+    }
+
+    return {
+      authorized: false,
+      status: 403,
+      error: 'No tienes permiso para acceder al expediente de otro docente',
+    };
+  } catch {
+    return { authorized: false, status: 401, error: 'Sesión inválida o expirada' };
+  }
+}
 
 // GET /api/teachers/[id]/documents
-// Obtiene todos los documentos de un docente
 export async function GET(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
+    const auth = await authorizeTeacherAccess(request, params.id);
+    if (!auth.authorized) {
+      return NextResponse.json({ success: false, error: auth.error }, { status: auth.status });
+    }
+
     const documents = await prisma.teacherDocument.findMany({
       where: { teacherId: params.id },
       orderBy: { uploadedAt: 'desc' },
@@ -17,82 +82,107 @@ export async function GET(
     return NextResponse.json({ success: true, data: documents });
   } catch (error: any) {
     console.error('Error fetching documents:', error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: 'Error al consultar documentos' },
+      { status: 500 }
+    );
   }
 }
 
 // POST /api/teachers/[id]/documents
-// Sube un nuevo documento o sustituye uno existente
 export async function POST(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
+    const teacherId = params.id;
+    const auth = await authorizeTeacherAccess(request, teacherId);
+    if (!auth.authorized) {
+      return NextResponse.json({ success: false, error: auth.error }, { status: auth.status });
+    }
+
     const formData = await request.formData();
     const file = formData.get('file') as File;
-    const type = formData.get('type') as string;
-    const description = (formData.get('description') as string) || '';
+    const type = (formData.get('type') as string)?.trim();
+    const rawDescription = ((formData.get('description') as string) || '').trim();
+    const description = rawDescription.slice(0, 200);
 
     if (!file || !type) {
-      return NextResponse.json({ success: false, error: 'Archivo y tipo son requeridos' }, { status: 400 });
+      return NextResponse.json(
+        { success: false, error: 'Archivo y tipo son requeridos' },
+        { status: 400 }
+      );
     }
 
-    // Validar tipo de archivo (PDF o Word)
-    const validTypes = [
-      'application/pdf', 
-      'application/msword', 
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-    ];
-    
-    if (!validTypes.includes(file.type)) {
-      return NextResponse.json({ 
-        success: false, 
-        error: 'Formato inválido. Solo se permiten archivos PDF o Word (.doc, .docx)' 
-      }, { status: 400 });
+    // 1. Validar que el tipo de documento esté en la lista blanca (previene Path Traversal)
+    if (!ALLOWED_DOCUMENT_TYPES.has(type)) {
+      return NextResponse.json(
+        { success: false, error: 'Tipo de documento no permitido' },
+        { status: 400 }
+      );
     }
 
-    const teacherId = params.id;
-    
-    // Validar que el maestro existe
+    // 2. Validar tamaño máximo del archivo (10 MB)
+    if (file.size > MAX_FILE_SIZE_BYTES) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'El archivo excede el tamaño máximo permitido de 10 MB.',
+        },
+        { status: 400 }
+      );
+    }
+
+    // 3. Validar MIME type y extensión real del archivo
+    const rawExt = (file.name.split('.').pop() || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!ALLOWED_MIME_TYPES.has(file.type) || !ALLOWED_EXTENSIONS.has(rawExt)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Formato inválido. Solo se permiten archivos PDF o Word (.pdf, .doc, .docx)',
+        },
+        { status: 400 }
+      );
+    }
+
     const teacher = await prisma.teacher.findUnique({
-      where: { id: teacherId }
+      where: { id: teacherId },
     });
 
     if (!teacher) {
-      return NextResponse.json({ success: false, error: 'Docente no encontrado' }, { status: 404 });
+      return NextResponse.json(
+        { success: false, error: 'Docente no encontrado' },
+        { status: 404 }
+      );
     }
 
-    // Subir a Supabase Storage
-    const fileExt = file.name.split('.').pop();
-    const fileName = `${type}-${Date.now()}.${fileExt}`;
-    const filePath = `${teacherId}/${fileName}`;
+    const safeFileName = file.name.replace(/[^\w.\- ()áéíóúÁÉÍÓÚñÑ]/g, '_').slice(0, 120);
+    const storageFileName = `${type}-${Date.now()}.${rawExt}`;
+    const filePath = `${teacherId}/${storageFileName}`;
     const buffer = Buffer.from(await file.arrayBuffer());
 
-    // Subir a Supabase Storage usando el cliente administrador (ignora RLS)
-    const { data: uploadData, error: uploadError } = await supabaseAdmin.storage
+    const { error: uploadError } = await supabaseAdmin.storage
       .from('teacher-documents')
       .upload(filePath, buffer, {
         contentType: file.type,
-        upsert: true
+        upsert: true,
       });
 
     if (uploadError) {
       throw new Error(`Error subiendo archivo: ${uploadError.message}`);
     }
 
-    // Obtener la URL pública del archivo
-    const { data: { publicUrl } } = supabase.storage
-      .from('teacher-documents')
-      .getPublicUrl(filePath);
+    const {
+      data: { publicUrl },
+    } = supabase.storage.from('teacher-documents').getPublicUrl(filePath);
 
-    // Guardar en la base de datos (Upsert para sustituir si ya existe el mismo tipo)
     const existingDoc = await prisma.teacherDocument.findUnique({
       where: {
         teacherId_type: {
           teacherId: teacherId,
-          type: type
-        }
-      }
+          type: type,
+        },
+      },
     });
 
     let document;
@@ -101,15 +191,14 @@ export async function POST(
         where: { id: existingDoc.id },
         data: {
           fileUrl: publicUrl,
-          fileName: file.name,
-          description: description
-        }
+          fileName: safeFileName,
+          description: description,
+        },
       });
-      
-      // Opcional: borrar el archivo viejo de Supabase
+
       const oldFilePath = existingDoc.fileUrl.split('/teacher-documents/')[1];
       if (oldFilePath) {
-         await supabaseAdmin.storage.from('teacher-documents').remove([oldFilePath]);
+        await supabaseAdmin.storage.from('teacher-documents').remove([oldFilePath]);
       }
     } else {
       document = await prisma.teacherDocument.create({
@@ -117,15 +206,18 @@ export async function POST(
           teacherId: teacherId,
           type: type,
           fileUrl: publicUrl,
-          fileName: file.name,
-          description: description
-        }
+          fileName: safeFileName,
+          description: description,
+        },
       });
     }
 
     return NextResponse.json({ success: true, data: document });
   } catch (error: any) {
     console.error('Error uploading document:', error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: 'No se pudo procesar el documento' },
+      { status: 500 }
+    );
   }
 }
