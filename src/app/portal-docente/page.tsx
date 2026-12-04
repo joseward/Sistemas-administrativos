@@ -20,6 +20,7 @@ export default async function PortalDocentePage({
 }) {
   const token = cookies().get('auth-token')?.value;
   let teacherId: string | null = null;
+  let teacherStatus: string = 'active';
   let teacherName = 'Docente';
   let teacherLastName = '';
   let teacherEmail = '';
@@ -46,6 +47,7 @@ export default async function PortalDocentePage({
 
       if (teacher) {
         teacherId = teacher.id;
+        teacherStatus = teacher.contractStatus || 'active';
         teacherName = teacher.firstName;
         teacherLastName = teacher.lastName || '';
         teacherEmail = teacher.email || '';
@@ -83,6 +85,32 @@ export default async function PortalDocentePage({
           <a href="/api/auth/logout">
             <button className="bg-emerald-600 text-white px-6 py-2 rounded-lg font-medium hover:bg-emerald-700 w-full transition-colors">
               Regresar al Login
+            </button>
+          </a>
+        </div>
+      </div>
+    );
+  }
+
+  if (teacherStatus !== 'active') {
+    const isPending = teacherStatus === 'pending';
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#f4f6f8] p-4">
+        <div className="bg-white p-8 rounded-xl shadow-md text-center max-w-md w-full border border-gray-100">
+          <div className="w-16 h-16 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center mx-auto mb-4">
+            <AlertCircle className="w-8 h-8" />
+          </div>
+          <h2 className="text-2xl font-bold text-gray-800 mb-3">
+            {isPending ? 'Cuenta Pendiente de Activación' : 'Cuenta Docente Inactiva'}
+          </h2>
+          <p className="text-gray-600 mb-6 text-sm">
+            {isPending
+              ? 'Tu perfil docente está pendiente de activación por Coordinación Académica.'
+              : 'Tu acceso al Portal del Docente se encuentra desactivado actualmente. Contacta a Coordinación Académica.'}
+          </p>
+          <a href="/api/auth/logout">
+            <button className="bg-[#061266] text-white px-6 py-2.5 rounded-lg font-semibold hover:bg-blue-900 w-full transition-colors cursor-pointer">
+              Cerrar sesión
             </button>
           </a>
         </div>

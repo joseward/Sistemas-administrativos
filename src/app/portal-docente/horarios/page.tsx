@@ -86,6 +86,32 @@ export default async function TeacherHorarioPage() {
     );
   }
 
+  if (teacher.contractStatus !== 'active') {
+    const isPending = teacher.contractStatus === 'pending';
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#f4f6f8] p-4">
+        <div className="bg-white p-8 rounded-xl shadow-md text-center max-w-md w-full border border-gray-100">
+          <div className="w-16 h-16 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center mx-auto mb-4">
+            <AlertCircle className="w-8 h-8" />
+          </div>
+          <h2 className="text-2xl font-bold text-gray-800 mb-3">
+            {isPending ? 'Cuenta Pendiente de Activación' : 'Cuenta Docente Inactiva'}
+          </h2>
+          <p className="text-gray-600 mb-6 text-sm">
+            {isPending
+              ? 'Tu perfil docente se encuentra pendiente de activación por Coordinación Académica.'
+              : 'Tu acceso al Portal del Docente está desactivado actualmente. Contacta a Coordinación Académica.'}
+          </p>
+          <a href="/api/auth/logout">
+            <button className="bg-[#061266] text-white px-6 py-2.5 rounded-lg font-semibold hover:bg-blue-900 w-full transition-colors cursor-pointer">
+              Cerrar sesión
+            </button>
+          </a>
+        </div>
+      </div>
+    );
+  }
+
   const isPublished = Boolean(teacher.schedulesPublishedAt);
   const hasAssignedClasses = isPublished && teacher.assignments && teacher.assignments.length > 0;
   const formattedPublishedAt = teacher.schedulesPublishedAt

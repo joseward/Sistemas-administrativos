@@ -97,6 +97,28 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Si es docente, validar también el estado real de su expediente en la tabla Teacher
+    if (user.role === 'docente') {
+      const teacherRecord = await prisma.teacher.findFirst({
+        where: { email: { equals: user.email, mode: 'insensitive' } },
+        select: { contractStatus: true },
+      });
+      if (teacherRecord) {
+        if (teacherRecord.contractStatus === 'inactive') {
+          return NextResponse.json(
+            { error: 'Tu perfil docente está Inactivo. Contacta a Coordinación Académica.' },
+            { status: 403 }
+          );
+        }
+        if (teacherRecord.contractStatus === 'pending') {
+          return NextResponse.json(
+            { error: 'Tu cuenta docente está Pendiente de activación. Contacta a Coordinación Académica.' },
+            { status: 403 }
+          );
+        }
+      }
+    }
+
     if (user.status !== 'active') {
       return NextResponse.json(
         { error: 'Esta cuenta está inactiva. Contacta a un administrador.' },

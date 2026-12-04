@@ -13,7 +13,7 @@ async function getAuthenticatedTeacher(request: NextRequest) {
     const { payload } = await jwtVerify(token, new TextEncoder().encode(JWT_SECRET));
     const email = payload.email as string;
     if (!email) return null;
-    return await prisma.teacher.findFirst({
+    const teacher = await prisma.teacher.findFirst({
       where: { email: { equals: email, mode: 'insensitive' } },
       select: {
         id: true,
@@ -22,8 +22,11 @@ async function getAuthenticatedTeacher(request: NextRequest) {
         email: true,
         phone: true,
         cedula: true,
+        contractStatus: true,
       },
     });
+    if (!teacher || teacher.contractStatus !== 'active') return null;
+    return teacher;
   } catch {
     return null;
   }

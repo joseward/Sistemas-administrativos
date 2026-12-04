@@ -5,6 +5,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button, Input, Select, Modal } from '@/components/ui';
+import { Info } from 'lucide-react';
+import { showToast } from '@/components/ui/ToastProvider';
 
 // Esquema de validación
 const TeacherFormSchema = z.object({
@@ -66,7 +68,7 @@ export function TeacherForm({
           email: '',
           phone: '',
           cedula: '',
-          contractStatus: 'pending',
+          contractStatus: 'active',
         },
   });
 
@@ -89,7 +91,7 @@ export function TeacherForm({
           email: '',
           phone: '',
           cedula: '',
-          contractStatus: 'pending',
+          contractStatus: 'active',
         });
       }
       setSubmitError(null);
@@ -120,7 +122,16 @@ export function TeacherForm({
       if (!response.ok || !result.success) {
         throw new Error(result.error || 'Error al guardar el maestro');
       }
-      
+
+      showToast(
+        editingTeacher
+          ? data.contractStatus === 'active'
+            ? 'Maestro actualizado (acceso al Portal Docente habilitado).'
+            : `Maestro actualizado como ${data.contractStatus === 'inactive' ? 'Inactivo' : 'Pendiente'} (acceso al Portal Docente deshabilitado).`
+          : 'Maestro registrado correctamente.',
+        'success'
+      );
+
       reset();
       onClose();
       onSuccess?.();
@@ -197,23 +208,28 @@ export function TeacherForm({
         />
 
         {/* Estado del Contrato */}
-        <Select
-          label="Estado del Contrato *"
-          {...register('contractStatus')}
-          error={errors.contractStatus?.message}
-          options={[
-            { value: 'active', label: 'Activo' },
-            { value: 'pending', label: 'Pendiente' },
-            { value: 'inactive', label: 'Inactivo' },
-          ]}
-        />
-        
+        <div>
+          <Select
+            label="Estado del Contrato *"
+            {...register('contractStatus')}
+            error={errors.contractStatus?.message}
+            options={[
+              { value: 'active', label: 'Activo (acceso habilitado)' },
+              { value: 'pending', label: 'Pendiente (acceso pausado)' },
+              { value: 'inactive', label: 'Inactivo (sin acceso al portal)' },
+            ]}
+          />
+          <p className="text-[11px] text-gray-500 mt-1">
+            Solo los docentes en estado <strong>Activo</strong> pueden iniciar sesión en el Portal Docente.
+          </p>
+        </div>
+
         {!editingTeacher && (
           <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg mt-4">
-            <p className="text-sm text-blue-800 flex items-start gap-2">
-              <span className="text-lg">ℹ️</span>
+            <p className="text-xs text-blue-800 flex items-start gap-2">
+              <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
               <span>
-                <strong>Contraseña por Defecto:</strong> Se generará una cuenta de acceso para el portal docente con la contraseña <code>docente123</code>. El docente podrá (y deberá) cambiarla posteriormente desde su portal.
+                <strong>Contraseña por Defecto:</strong> Se generará una cuenta de acceso para el portal docente con la contraseña <code>docente123</code>. El docente podrá cambiarla desde su portal.
               </span>
             </p>
           </div>

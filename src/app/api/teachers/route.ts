@@ -111,13 +111,24 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // Verificar si el correo ya existe
-    const existingTeacher = await prisma.teacher.findUnique({ where: { email } });
+    const cleanEmail = String(email).trim();
+    const cleanPhone = typeof phone === 'string' && phone.trim() ? phone.trim() : null;
+    const cleanCedula = typeof cedula === 'string' && cedula.trim() ? cedula.trim() : null;
+    const normalizedStatus = ['active', 'inactive', 'pending'].includes(contractStatus)
+      ? contractStatus
+      : 'active';
+
+    // Verificar si el correo ya existe (insensible a mayúsculas)
+    const existingTeacher = await prisma.teacher.findFirst({
+      where: { email: { equals: cleanEmail, mode: 'insensitive' } },
+    });
     if (existingTeacher) {
       return NextResponse.json({ success: false, error: 'El correo ya está registrado' }, { status: 400 });
     }
 
-    const existingUser = await prisma.user.findUnique({ where: { email } });
+    const existingUser = await prisma.user.findFirst({
+      where: { email: { equals: cleanEmail, mode: 'insensitive' } },
+    });
     if (existingUser) {
       return NextResponse.json({ success: false, error: 'Ya existe un usuario con este correo' }, { status: 400 });
     }
@@ -131,26 +142,26 @@ export async function POST(request: NextRequest) {
       const teacher = await tx.teacher.create({
         data: {
           schoolId: school.id,
-          firstName,
-          lastName,
-          email,
-          phone,
-          cedula,
+          firstName: String(firstName).trim(),
+          lastName: String(lastName).trim(),
+          email: cleanEmail,
+          phone: cleanPhone,
+          cedula: cleanCedula,
           specialization: null,
-          contractStatus: contractStatus || 'active',
+          contractStatus: normalizedStatus,
           createdByUserId: adminId,
         },
       });
 
-      // 2. Crear su cuenta de Usuario para el Login
+      // 2. Crear su cuenta de Usuario para el Login sincronizada con el estado del contrato
       await tx.user.create({
         data: {
-          email,
+          email: cleanEmail,
           password: hashedPassword,
           role: 'docente',
-          firstName,
-          lastName,
-          status: contractStatus === 'active' ? 'active' : 'inactive',
+          firstName: String(firstName).trim(),
+          lastName: String(lastName).trim(),
+          status: normalizedStatus === 'active' ? 'active' : 'inactive',
         },
       });
 
