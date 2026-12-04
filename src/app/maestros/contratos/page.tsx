@@ -3,12 +3,9 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui';
-import {
-  DAYS_OF_WEEK,
-  MOCK_BIMESTRES,
-  CUATRIMESTRES,
-} from '@/lib/mockData';
-import { FileText, Printer, Files } from 'lucide-react';
+import { DAYS_OF_WEEK } from '@/lib/mockData';
+import { FileText, Printer, Files, ArrowLeft, CheckCircle2, Clock } from 'lucide-react';
+import { showToast } from '@/components/ui/ToastProvider';
 
 export default function ContratosPage() {
   const [teachers, setTeachers] = useState<any[]>([]);
@@ -16,6 +13,9 @@ export default function ContratosPage() {
   const [printMode, setPrintMode] = useState<'single' | 'all' | null>(null);
   const [academicYear, setAcademicYear] = useState<string>('2026-2027');
   const [savingConfig, setSavingConfig] = useState(false);
+  const [isSigned, setIsSigned] = useState<boolean>(false);
+  const [signedDate, setSignedDate] = useState<string | null>(null);
+  const [togglingSign, setTogglingSign] = useState(false);
 
   // Textos por defecto
   const defaultCuatrimestre = '2DO CUATRIMESTRE (MAY-AGO)';
@@ -113,10 +113,14 @@ export default function ContratosPage() {
   // Cargar configuración de contrato desde la BD al seleccionar un docente específico
   useEffect(() => {
     if (selectedTeacherId && academicYear) {
-      fetch(`/api/contracts?teacherId=${selectedTeacherId}&academicYear=${academicYear}`)
+      fetch(`/api/contracts?teacherId=${selectedTeacherId}&academicYear=${academicYear}&t=${Date.now()}`, {
+        cache: 'no-store',
+      })
         .then(res => res.json())
         .then(data => {
           if (data.success && data.data) {
+            setIsSigned(Boolean(data.data.isSigned));
+            setSignedDate(data.data.signedDate || null);
             setContractConfig(prev => ({
               cuatrimestre: data.data.cuatrimestre || prev.cuatrimestre,
               mod1Title: data.data.mod1Title || prev.mod1Title,
@@ -124,11 +128,17 @@ export default function ContratosPage() {
               mod1End: data.data.mod1End || prev.mod1End,
               mod2Title: data.data.mod2Title || prev.mod2Title,
               mod2Start: data.data.mod2Start || prev.mod2Start,
-              mod2End: data.data.mod2End || prev.mod2End
+              mod2End: data.data.mod2End || prev.mod2End,
             }));
+          } else {
+            setIsSigned(false);
+            setSignedDate(null);
           }
         })
         .catch(console.error);
+    } else {
+      setIsSigned(false);
+      setSignedDate(null);
     }
   }, [selectedTeacherId, academicYear]);
 
@@ -138,12 +148,48 @@ export default function ContratosPage() {
     setContractConfig(prev => ({ ...prev, [field]: value }));
   };
 
+  const handleToggleSigned = async () => {
+    if (!selectedTeacherId || togglingSign) return;
+    const nextSigned = !isSigned;
+    const nextSignedDate = nextSigned ? new Date().toISOString() : null;
+    setTogglingSign(true);
+    try {
+      const res = await fetch('/api/contracts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          teacherId: selectedTeacherId,
+          academicYear,
+          isSigned: nextSigned,
+          signedDate: nextSignedDate,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setIsSigned(nextSigned);
+        setSignedDate(nextSignedDate);
+        showToast(
+          nextSigned
+            ? 'Contrato marcado como Firmado correctamente.'
+            : 'Contrato regresado a Pendiente de firma.',
+          'success'
+        );
+      } else {
+        showToast(data.error || 'No se pudo actualizar el estado de firma.', 'error');
+      }
+    } catch {
+      showToast('Error de red al actualizar estado de firma.', 'error');
+    } finally {
+      setTogglingSign(false);
+    }
+  };
+
   const handleSaveConfig = async (applyToAll: boolean = false) => {
     if (!selectedTeacherId && !applyToAll) {
-      alert("Seleccione un docente primero.");
+      showToast('Seleccione un docente primero.', 'warning');
       return;
     }
-    
+
     setSavingConfig(true);
     try {
       const res = await fetch('/api/contracts', {
@@ -153,18 +199,23 @@ export default function ContratosPage() {
           teacherId: selectedTeacherId,
           academicYear,
           applyToAll,
-          ...contractConfig
-        })
+          ...contractConfig,
+        }),
       });
       const data = await res.json();
       if (data.success) {
-        alert(applyToAll ? "Textos y fechas guardados y aplicados a todos los maestros correctamente." : "Configuración guardada para el docente actual.");
+        showToast(
+          applyToAll
+            ? 'Textos y fechas guardados y aplicados a todos los maestros correctamente.'
+            : 'Configuración guardada para el docente actual.',
+          'success'
+        );
       } else {
-        alert("Error al guardar: " + data.error);
+        showToast('Error al guardar: ' + (data.error || 'Ocurrió un error'), 'error');
       }
     } catch (err) {
       console.error(err);
-      alert("Error de red al guardar la configuración.");
+      showToast('Error de red al guardar la configuración.', 'error');
     } finally {
       setSavingConfig(false);
     }
@@ -389,25 +440,25 @@ export default function ContratosPage() {
             href="/"
             className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-800 font-medium mb-6 transition-colors group"
           >
-            <span className="text-xl group-hover:-translate-x-1 transition-transform">←</span>
+            <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
             Regresar al inicio
           </Link>
 
           <div className="flex items-center justify-between mb-8">
             <div>
-              <h1 className="text-4xl font-bold text-[#061266] flex items-center gap-3">
-                <FileText className="w-9 h-9 text-[#061266]" />
+              <h1 className="text-3xl sm:text-4xl font-bold text-[#061266] flex items-center gap-3">
+                <FileText className="w-8 h-8 text-[#061266]" />
                 Contratos y Asignaciones
               </h1>
-              <p className="text-gray-600 mt-2">
-                Genera el Anexo I de Asignación por docente para el cuatrimestre con datos de materias en vivo.
+              <p className="text-gray-600 mt-1.5">
+                Genera el Anexo I de Asignación por docente para el cuatrimestre y lleva el control de firmas.
               </p>
             </div>
           </div>
 
-          <div className="bg-white rounded-lg shadow-md p-6 mb-8 border border-gray-200">
-            <div className="flex items-end gap-6">
-              <div className="flex-1">
+          <div className="bg-white rounded-xl shadow-md p-6 mb-8 border border-gray-200 space-y-4">
+            <div className="flex flex-wrap items-end gap-4">
+              <div className="flex-1 min-w-[240px]">
                 <label className="block text-sm font-semibold text-gray-700 mb-2">Seleccionar Docente (Sincronizado con 1. Maestros)</label>
                 <select
                   value={selectedTeacherId}
@@ -416,7 +467,7 @@ export default function ContratosPage() {
                 >
                   <option value="">-- Elija un docente --</option>
                   {teachers.map((t) => {
-                    const count = assignments.filter(a => a.teacherId === t.id).length;
+                    const count = assignments.filter(a => a.teacherId === t.id && !a.isAvailable).length;
                     return (
                       <option key={t.id} value={t.id}>
                         {t.firstName} {t.lastName} ({count} {count === 1 ? 'materia asignada' : 'materias asignadas'})
@@ -425,7 +476,7 @@ export default function ContratosPage() {
                   })}
                 </select>
               </div>
-              <div className="flex gap-3">
+              <div className="flex flex-wrap gap-2.5">
                 <Button
                   onClick={() => setPrintMode('single')}
                   disabled={!selectedTeacherId || printMode !== null}
@@ -445,7 +496,48 @@ export default function ContratosPage() {
                 </Button>
               </div>
             </div>
-            
+
+            {/* Control de Estado de Firma */}
+            {selectedTeacherId && (
+              <div className="pt-3 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="text-xs font-bold uppercase text-gray-500">Estado de Firma ({academicYear}):</span>
+                  {isSigned ? (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold border border-emerald-200">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                      Firmado
+                      {signedDate && (
+                        <span className="font-normal text-emerald-700">
+                          · {new Date(signedDate).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' })}
+                        </span>
+                      )}
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold border border-amber-200">
+                      <Clock className="w-3.5 h-3.5 text-amber-600" />
+                      Pendiente de firma
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleToggleSigned}
+                  disabled={togglingSign}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 ${
+                    isSigned
+                      ? 'bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-200'
+                      : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
+                  }`}
+                >
+                  {togglingSign
+                    ? 'Guardando...'
+                    : isSigned
+                      ? 'Marcar como Pendiente'
+                      : 'Marcar Anexo I como Firmado'}
+                </button>
+              </div>
+            )}
+
             {/* Controles Dinámicos del Contrato */}
             <div className="mt-6 pt-6 border-t border-gray-200">
               <div className="flex items-center justify-between mb-4">

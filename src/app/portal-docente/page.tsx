@@ -5,7 +5,8 @@ import { jwtVerify } from 'jose';
 import prisma from '@/lib/prisma';
 import { TeacherScheduleEditor } from '@/components/portal-docente/TeacherScheduleEditor';
 import { TeacherDocumentUpload } from '@/components/portal-docente/TeacherDocumentUpload';
-import { Calendar, Clock, FileText, ChevronLeft, ArrowRight, AlertCircle, BookOpen } from 'lucide-react';
+import { TeacherOwnProfileCard } from '@/components/portal-docente/TeacherOwnProfileCard';
+import { Calendar, Clock, FileText, ChevronLeft, ArrowRight, AlertCircle, BookOpen, UserCheck } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -20,6 +21,10 @@ export default async function PortalDocentePage({
   const token = cookies().get('auth-token')?.value;
   let teacherId: string | null = null;
   let teacherName = 'Docente';
+  let teacherLastName = '';
+  let teacherEmail = '';
+  let teacherPhone = '';
+  let teacherCedula = '';
   let availabilityCount = 0;
   let documentsCount = 0;
   let assignedClassesCount = 0;
@@ -42,6 +47,10 @@ export default async function PortalDocentePage({
       if (teacher) {
         teacherId = teacher.id;
         teacherName = teacher.firstName;
+        teacherLastName = teacher.lastName || '';
+        teacherEmail = teacher.email || '';
+        teacherPhone = teacher.phone || '';
+        teacherCedula = teacher.cedula || '';
         availabilityCount = teacher.availability?.length || 0;
         documentsCount = teacher.documents?.length || 0;
         isSchedulePublished = Boolean(teacher.schedulesPublishedAt);
@@ -126,7 +135,7 @@ export default async function PortalDocentePage({
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Tarjeta 1: Disponibilidad */}
               <Link href="/portal-docente?tab=disponibilidad" className="group">
                 <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 h-full transition-all duration-300 hover:shadow-xl hover:-translate-y-1 relative overflow-hidden flex flex-col">
@@ -214,6 +223,28 @@ export default async function PortalDocentePage({
                   </div>
                 </div>
               </Link>
+
+              {/* Tarjeta 4: Mi Perfil y Seguridad */}
+              <Link href="/portal-docente?tab=perfil" className="group">
+                <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 h-full transition-all duration-300 hover:shadow-xl hover:-translate-y-1 relative overflow-hidden flex flex-col">
+                  <div className="absolute top-0 left-0 w-1 h-full bg-amber-500"></div>
+                  <div className="flex items-center justify-between mb-6">
+                    <div className="w-14 h-14 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform">
+                      <UserCheck className="w-7 h-7" />
+                    </div>
+                    <span className="text-xs font-bold px-3 py-1 rounded-full border bg-amber-50 text-amber-700 border-amber-200">
+                      Cuenta y Clave
+                    </span>
+                  </div>
+                  <h3 className="text-xl font-bold text-gray-900 mb-3">Mi Perfil y Seguridad</h3>
+                  <p className="text-gray-500 mb-8 flex-1">
+                    Consulta tus datos registrados, actualiza tu teléfono de contacto y cambia tu contraseña de acceso.
+                  </p>
+                  <div className="flex items-center text-amber-600 font-semibold text-sm group-hover:gap-2 transition-all gap-1">
+                    Ingresar <ArrowRight className="w-4 h-4" />
+                  </div>
+                </div>
+              </Link>
             </div>
           </div>
         )}
@@ -251,6 +282,28 @@ export default async function PortalDocentePage({
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
               <TeacherDocumentUpload teacherId={teacherId} />
             </div>
+          </div>
+        )}
+
+        {/* VISTA: PERFIL Y SEGURIDAD */}
+        {tab === 'perfil' && (
+          <div className="fade-in max-w-5xl mx-auto">
+            <div className="mb-6">
+              <h2 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+                <UserCheck className="w-6 h-6 text-amber-600" />
+                Mi Perfil y Seguridad
+              </h2>
+              <p className="text-gray-500">
+                Mantén tu número de contacto al día y protege tu cuenta cambiando tu contraseña.
+              </p>
+            </div>
+            <TeacherOwnProfileCard
+              firstName={teacherName}
+              lastName={teacherLastName}
+              email={teacherEmail}
+              initialPhone={teacherPhone}
+              cedula={teacherCedula}
+            />
           </div>
         )}
       </main>

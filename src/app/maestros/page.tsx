@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
 import { TeacherList, TeacherForm, AvailabilityGrid } from '@/components/teachers';
-import { Modal, Button, Input, LoadingSpinner } from '@/components/ui';
-import { X } from 'lucide-react';
+import { Modal, Button, LoadingSpinner } from '@/components/ui';
+import { ArrowLeft, Users, X } from 'lucide-react';
 
 interface Teacher {
   id: string;
@@ -17,10 +17,6 @@ interface Teacher {
 }
 
 export default function TeachersPage() {
-  // Para este ejemplo, usamos un schoolId hardcodeado
-  // En producción, esto vendría de un contexto o sesión de usuario
-  const SCHOOL_ID = 'clu2oj0lp0000gxvs7f7f7f7f';
-
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingTeacher, setEditingTeacher] = useState<Teacher | null>(null);
   const [selectedTeacher, setSelectedTeacher] = useState<Teacher | null>(null);
@@ -49,7 +45,7 @@ export default function TeachersPage() {
     handleOpenForm(teacher);
   };
 
-  const handleDelete = (teacherId: string) => {
+  const handleDelete = () => {
     setRefreshList((prev) => prev + 1);
   };
 
@@ -66,16 +62,19 @@ export default function TeachersPage() {
           href="/"
           className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-800 font-medium mb-6 transition-colors group"
         >
-          <span className="text-xl group-hover:-translate-x-1 transition-transform">←</span>
+          <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
           Regresar al inicio
         </Link>
 
         {/* Header */}
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
           <div>
-            <h1 className="text-4xl font-bold text-[#061266]">Gestión de Maestros</h1>
-            <p className="text-gray-600 mt-2">
-              Administra los maestros de la institución, sus horarios y contratos
+            <h1 className="text-3xl sm:text-4xl font-bold text-[#061266] flex items-center gap-3">
+              <Users className="w-8 h-8 text-blue-600" />
+              Gestión de Maestros
+            </h1>
+            <p className="text-gray-600 mt-1.5">
+              Administra los maestros de la institución, sus perfiles y disponibilidad horaria
             </p>
           </div>
           <Button
@@ -91,13 +90,12 @@ export default function TeachersPage() {
         <div className="space-y-8">
           {/* Sección: Listado de Maestros */}
           <div className="bg-white rounded-lg shadow-md p-6">
-            <h2 className="text-2xl font-bold text-gray-900 mb-6">
+            <h2 className="text-xl font-bold text-gray-900 mb-5">
               Maestros Registrados
             </h2>
             <Suspense fallback={<LoadingSpinner />}>
               <TeacherList
                 key={refreshList}
-                schoolId={SCHOOL_ID}
                 onEdit={handleEdit}
                 onDelete={handleDelete}
               />
@@ -139,7 +137,6 @@ export default function TeachersPage() {
         isOpen={isFormOpen}
         onClose={handleCloseForm}
         onSuccess={handleFormSuccess}
-        schoolId={SCHOOL_ID}
         editingTeacher={editingTeacher}
       />
 

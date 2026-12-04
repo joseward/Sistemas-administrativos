@@ -3,8 +3,7 @@
 import React, { useState, useMemo, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Button, Badge, Modal, Input } from '@/components/ui';
-import { Select } from '@/components/ui/Select';
+import { Button, Modal } from '@/components/ui';
 import { 
   Calendar, 
   Table as TableIcon, 
@@ -17,25 +16,21 @@ import {
   AlertCircle, 
   Sparkles, 
   ArrowLeft,
-  GraduationCap
+  GraduationCap,
+  Settings2,
 } from 'lucide-react';
-import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/Tooltip';
 import { PrintGroups } from '@/components/horarios/PrintGroups';
 import { PrintTeachers } from '@/components/horarios/PrintTeachers';
 import { AssignmentMatrixTable } from '@/components/horarios/AssignmentMatrixTable';
 import { PublishSchedulesModal } from '@/components/horarios/PublishSchedulesModal';
+import { QuickClassroomsModal } from '@/components/horarios/QuickClassroomsModal';
+import { showToast } from '@/components/ui/ToastProvider';
 import { driver } from 'driver.js';
 import 'driver.js/dist/driver.css';
 import { cn } from '@/lib/utils';
 import {
   MOCK_SUBJECTS,
-  MOCK_GROUPS,
   DAYS_OF_WEEK,
-  CUATRIMESTRES,
-  MOCK_ACADEMIC_LEVELS,
-  MOCK_CAREERS,
-  MOCK_BIMESTRES,
-  MOCK_YEARS,
   TIME_SLOTS,
   MOCK_GROUP_TEMPLATES,
   type MockScheduleAssignment,
@@ -68,6 +63,7 @@ function HorariosContent() {
   const [teacherAvailability, setTeacherAvailability] = useState<any[]>([]);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
+  const [isClassroomsModalOpen, setIsClassroomsModalOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   
   // Assign Preview State
@@ -517,19 +513,18 @@ function HorariosContent() {
       });
       const data = await res.json();
       if (data.success) {
-        // Refrescar asignaciones locales
-        const resAsg = await fetch('/api/assignments').then(r => r.json());
+        const resAsg = await fetch(`/api/assignments?t=${Date.now()}`, { cache: 'no-store' }).then(r => r.json());
         if (resAsg.success) {
           setAssignments(resAsg.data);
         }
         return true;
       } else {
-        alert('Error al asignar: ' + (data.error || 'Ocurrió un error'));
+        showToast('Error al asignar: ' + (data.error || 'Ocurrió un error'), 'error');
         return false;
       }
     } catch (err) {
       console.error('Error in handleMatrixAssign:', err);
-      alert('Error de conexión al asignar materia.');
+      showToast('Error de conexión al asignar materia.', 'error');
       return false;
     }
   };
@@ -544,18 +539,19 @@ function HorariosContent() {
       });
       const data = await res.json();
       if (data.success) {
-        const resAsg = await fetch('/api/assignments').then(r => r.json());
+        const resAsg = await fetch(`/api/assignments?t=${Date.now()}`, { cache: 'no-store' }).then(r => r.json());
         if (resAsg.success) {
           setAssignments(resAsg.data);
         }
+        showToast('Docente desasignado de la materia.', 'info');
         return true;
       } else {
-        alert('Error al desasignar: ' + (data.error || 'Ocurrió un error'));
+        showToast('Error al desasignar: ' + (data.error || 'Ocurrió un error'), 'error');
         return false;
       }
     } catch (err) {
       console.error('Error in handleMatrixUnassign:', err);
-      alert('Error de conexión al desasignar materia.');
+      showToast('Error de conexión al desasignar materia.', 'error');
       return false;
     }
   };
@@ -769,7 +765,7 @@ function HorariosContent() {
               </div>
             </div>
             <div className="bg-white rounded-lg shadow-sm p-4 border-l-4 border-purple-500 flex flex-col justify-center">
-              <div className="flex justify-between items-start">
+              <div className="flex justify-between items-start gap-2">
                 <div>
                   <p className="text-sm font-medium text-gray-500">Aulas en Uso</p>
                   <p className="text-2xl font-bold text-gray-900 mt-1">
@@ -777,10 +773,15 @@ function HorariosContent() {
                     <span className="text-xl text-gray-400">/ {classrooms.length}</span>
                   </p>
                 </div>
-                <div className="text-right">
-                  <p className="text-[10px] text-gray-400 font-medium">CATÁLOGO</p>
-                  <p className="text-xs text-emerald-600 font-medium mt-0.5">Sincronizado BD</p>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsClassroomsModalOpen(true)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-[11px] font-bold transition-colors cursor-pointer"
+                  title="Agregar o eliminar aulas sin salir de Horarios"
+                >
+                  <Settings2 className="w-3.5 h-3.5" />
+                  Aulas
+                </button>
               </div>
             </div>
             <div className="flex flex-col justify-center gap-2">
@@ -1378,6 +1379,14 @@ function HorariosContent() {
         groups={groups}
         filterTeacherId={filterTeacher || undefined}
         onPublished={reloadScheduleData}
+      />
+
+      {/* Acceso Rápido: Catálogo de Aulas sin salir de Horarios */}
+      <QuickClassroomsModal
+        isOpen={isClassroomsModalOpen}
+        onClose={() => setIsClassroomsModalOpen(false)}
+        classrooms={classrooms}
+        onUpdated={reloadScheduleData}
       />
     </div>
     

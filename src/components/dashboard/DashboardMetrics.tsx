@@ -315,7 +315,7 @@ export function DashboardMetrics() {
             </p>
           </div>
           <span className="text-xs font-bold text-amber-700 mt-3 inline-flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-            Ver docentes y recordar <ArrowRight className="w-3.5 h-3.5" />
+            Ver docentes pendientes <ArrowRight className="w-3.5 h-3.5" />
           </span>
         </Link>
 

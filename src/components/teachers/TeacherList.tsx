@@ -3,18 +3,10 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useSearchParams } from 'next/navigation';
-import { Button, Badge, LoadingSpinner, Input, Modal } from '@/components/ui';
-import {
-  AlertCircle,
-  MessageCircle,
-  CheckCircle2,
-  Edit3,
-  RotateCcw,
-  Check,
-  Send,
-} from 'lucide-react';
+import { Button, Badge, LoadingSpinner, Input } from '@/components/ui';
+import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { MOCK_TEACHERS, DAYS_OF_WEEK } from '@/lib/mockData';
+import { DAYS_OF_WEEK } from '@/lib/mockData';
 
 interface Teacher {
   id: string;
@@ -39,16 +31,12 @@ interface PaginationData {
 }
 
 interface TeacherListProps {
-  schoolId: string;
+  schoolId?: string;
   onEdit?: (teacher: Teacher) => void;
   onDelete?: (teacherId: string) => void;
 }
 
-const STORAGE_KEY_AVAIL_TEMPLATE = 'aztlan_whatsapp_avail_template';
-
-const DEFAULT_AVAIL_TEMPLATE = `Hola Prof. {nombre}, le saludamos cordialmente de coordinación académica para recordarle registrar su disponibilidad de horario en el Portal Docente ({link}) para la asignación de sus clases. ¡Muchas gracias!`;
-
-export function TeacherList({ schoolId, onEdit, onDelete }: TeacherListProps) {
+export function TeacherList({ onEdit, onDelete }: TeacherListProps) {
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,22 +46,13 @@ export function TeacherList({ schoolId, onEdit, onDelete }: TeacherListProps) {
   const [deleting, setDeleting] = useState<string | null>(null);
   const [availability, setAvailability] = useState<any[]>([]);
 
-  // Estado del modal de WhatsApp editable
-  const [whatsAppTarget, setWhatsAppTarget] = useState<Teacher | null>(null);
-  const [customMessage, setCustomMessage] = useState('');
-  const [baseTemplate, setBaseTemplate] = useState(DEFAULT_AVAIL_TEMPLATE);
-  const [isEditingTemplate, setIsEditingTemplate] = useState(false);
-  const [templateSaved, setTemplateSaved] = useState(false);
-
   const searchParams = useSearchParams();
   const filterParam = searchParams.get('filter');
 
-  // Cargar maestros
   useEffect(() => {
     fetchTeachers();
   }, [currentPage]);
 
-  // Cargar disponibilidad para mostrar estado y permitir recordatorios rápidos (en vivo sin caché)
   useEffect(() => {
     fetch(`/api/availability?t=${Date.now()}`, { cache: 'no-store' })
       .then(res => res.json())
@@ -92,23 +71,18 @@ export function TeacherList({ schoolId, onEdit, onDelete }: TeacherListProps) {
       const response = await axios.get('/api/teachers', {
         params: {
           page: currentPage,
-          limit: 10,
+          limit: 20,
+          t: Date.now(),
         },
       });
 
       if (response.data.success) {
-        setTeachers(response.data.data);
-        setPagination(response.data.pagination);
+        setTeachers(response.data.data || []);
+        setPagination(response.data.pagination || null);
       }
     } catch (err) {
-      console.warn('API no disponible, usando datos simulados');
-      setTeachers(MOCK_TEACHERS as Teacher[]);
-      setPagination({
-        page: 1,
-        limit: 10,
-        total: MOCK_TEACHERS.length,
-        pages: 1,
-      });
+      console.error('Error fetching teachers:', err);
+      setError('No se pudo cargar la lista de maestros. Intenta recargar la página.');
     } finally {
       setLoading(false);
     }
@@ -139,62 +113,7 @@ export function TeacherList({ schoolId, onEdit, onDelete }: TeacherListProps) {
     }
   };
 
-  const buildMessageFromTemplate = (tpl: string, teacher: Teacher) => {
-    const portalUrl =
-      typeof window !== 'undefined' ? `${window.location.origin}/portal-docente` : '';
-    const fullName = `${teacher.firstName} ${teacher.lastName}`.trim();
-
-    return tpl
-      .replace(/\{nombre\}/g, fullName)
-      .replace(/\{correo\}/g, teacher.email || '')
-      .replace(/\{link\}/g, portalUrl);
-  };
-
-  const openWhatsAppPreview = (teacher: Teacher) => {
-    const savedTpl =
-      (typeof window !== 'undefined' && localStorage.getItem(STORAGE_KEY_AVAIL_TEMPLATE)) ||
-      DEFAULT_AVAIL_TEMPLATE;
-    setBaseTemplate(savedTpl);
-    setCustomMessage(buildMessageFromTemplate(savedTpl, teacher));
-    setIsEditingTemplate(false);
-    setWhatsAppTarget(teacher);
-  };
-
-  const handleSaveDefaultTemplate = () => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(STORAGE_KEY_AVAIL_TEMPLATE, baseTemplate);
-    }
-    if (whatsAppTarget) {
-      setCustomMessage(buildMessageFromTemplate(baseTemplate, whatsAppTarget));
-    }
-    setTemplateSaved(true);
-    setTimeout(() => setTemplateSaved(false), 2500);
-    setIsEditingTemplate(false);
-  };
-
-  const handleResetDefaultTemplate = () => {
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem(STORAGE_KEY_AVAIL_TEMPLATE);
-    }
-    setBaseTemplate(DEFAULT_AVAIL_TEMPLATE);
-    if (whatsAppTarget) {
-      setCustomMessage(buildMessageFromTemplate(DEFAULT_AVAIL_TEMPLATE, whatsAppTarget));
-    }
-  };
-
-  const handleSendWhatsApp = () => {
-    if (!whatsAppTarget) return;
-    const cleanPhone = (whatsAppTarget.phone || '').replace(/\D/g, '');
-    const encodedMsg = encodeURIComponent(customMessage);
-    const url = cleanPhone
-      ? `https://wa.me/${cleanPhone.length === 10 ? '52' + cleanPhone : cleanPhone}?text=${encodedMsg}`
-      : `https://api.whatsapp.com/send?text=${encodedMsg}`;
-
-    window.open(url, '_blank', 'noopener,noreferrer');
-    setWhatsAppTarget(null);
-  };
-
-  // Filtrar maestros por búsqueda
+  // Filtrar maestros por búsqueda y estado de disponibilidad
   const filteredTeachers = teachers.filter(teacher => {
     const searchLower = searchTerm.toLowerCase();
     const matchesSearch =
@@ -204,7 +123,6 @@ export function TeacherList({ schoolId, onEdit, onDelete }: TeacherListProps) {
 
     if (!matchesSearch) return false;
 
-    // Filtro adicional desde URL (sincronizado con tarjeta amarilla "Sin Disponibilidad" del Dashboard)
     if (filterParam === 'missing_availability') {
       if (teacher.contractStatus === 'inactive') return false;
       const hasAvailability = availability.some(
@@ -253,7 +171,7 @@ export function TeacherList({ schoolId, onEdit, onDelete }: TeacherListProps) {
           <div className="mt-4 p-3 bg-amber-50 text-amber-800 border-l-4 border-amber-500 font-medium text-sm flex justify-between items-center shadow-sm">
             <span className="flex items-center gap-2">
               <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0" />
-              Mostrando únicamente maestros activos que NO han enviado su disponibilidad. Puedes enviarles un recordatorio por WhatsApp en 1 clic.
+              Mostrando únicamente maestros activos que aún no han registrado su disponibilidad horaria.
             </span>
             <a href="/maestros" className="text-amber-700 hover:text-amber-900 underline">
               Quitar filtro
@@ -349,15 +267,6 @@ export function TeacherList({ schoolId, onEdit, onDelete }: TeacherListProps) {
                       </td>
                       <td className="px-4 py-3 text-center">
                         <div className="flex gap-2 justify-center items-center">
-                          <button
-                            type="button"
-                            onClick={() => openWhatsAppPreview(teacher)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition-colors cursor-pointer"
-                            title="Revisar o editar mensaje de WhatsApp antes de enviar"
-                          >
-                            <MessageCircle className="w-3.5 h-3.5" />
-                            <span>Recordar</span>
-                          </button>
                           <Button size="sm" variant="outline" onClick={() => onEdit?.(teacher)}>
                             Editar
                           </Button>
@@ -379,135 +288,6 @@ export function TeacherList({ schoolId, onEdit, onDelete }: TeacherListProps) {
           </table>
         </div>
       </div>
-
-      {/* Modal para revisar/editar el mensaje de WhatsApp antes de enviar */}
-      {whatsAppTarget && (
-        <Modal
-          isOpen={!!whatsAppTarget}
-          onClose={() => setWhatsAppTarget(null)}
-          title={`Recordatorio de WhatsApp — ${whatsAppTarget.firstName} ${whatsAppTarget.lastName}`}
-          size="lg"
-        >
-          <div className="p-2 space-y-4 text-left">
-            <div className="flex items-center justify-between bg-emerald-50/80 border border-emerald-200 rounded-xl p-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
-                  <MessageCircle className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-emerald-950">
-                    Mensaje listo para enviar por WhatsApp
-                  </p>
-                  <p className="text-[11px] text-emerald-700">
-                    Puedes editar el texto para este maestro o guardar una nueva plantilla predeterminada.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsEditingTemplate(!isEditingTemplate)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold transition-colors shrink-0 cursor-pointer"
-              >
-                <Edit3 className="w-3.5 h-3.5" />
-                {isEditingTemplate ? 'Ver vista previa' : 'Editar plantilla base'}
-              </button>
-            </div>
-
-            {isEditingTemplate ? (
-              <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-gray-800">
-                    Plantilla Predeterminada (se aplicará a todos los maestros):
-                  </label>
-                  <button
-                    type="button"
-                    onClick={handleResetDefaultTemplate}
-                    className="inline-flex items-center gap-1 text-[11px] text-gray-500 hover:text-gray-800 underline cursor-pointer"
-                  >
-                    <RotateCcw className="w-3 h-3" />
-                    Restaurar original
-                  </button>
-                </div>
-                <p className="text-[11px] text-gray-500">
-                  Variables automáticas disponibles:{' '}
-                  <code className="px-1.5 py-0.5 bg-white rounded border text-blue-700 font-mono">
-                    {'{nombre}'}
-                  </code>{' '}
-                  <code className="px-1.5 py-0.5 bg-white rounded border text-blue-700 font-mono">
-                    {'{correo}'}
-                  </code>{' '}
-                  <code className="px-1.5 py-0.5 bg-white rounded border text-blue-700 font-mono">
-                    {'{link}'}
-                  </code>
-                </p>
-                <textarea
-                  rows={5}
-                  value={baseTemplate}
-                  onChange={e => setBaseTemplate(e.target.value)}
-                  className="w-full text-xs p-3 rounded-xl border border-gray-300 bg-white text-gray-800 focus:ring-2 focus:ring-blue-500 outline-none font-sans leading-relaxed"
-                />
-                <div className="flex justify-end gap-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setIsEditingTemplate(false)}
-                  >
-                    Cancelar
-                  </Button>
-                  <button
-                    type="button"
-                    onClick={handleSaveDefaultTemplate}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#061266] hover:bg-blue-800 text-white text-xs font-bold transition-colors cursor-pointer"
-                  >
-                    <Check className="w-3.5 h-3.5" />
-                    Guardar como Predeterminado
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-gray-700">
-                    Mensaje que se enviará a {whatsAppTarget.firstName} {whatsAppTarget.lastName}:
-                  </label>
-                  {templateSaved && (
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      Plantilla predeterminada guardada
-                    </span>
-                  )}
-                </div>
-                <textarea
-                  rows={5}
-                  value={customMessage}
-                  onChange={e => setCustomMessage(e.target.value)}
-                  className="w-full text-xs p-3.5 rounded-xl border border-gray-300 bg-white text-gray-800 focus:ring-2 focus:ring-emerald-500 outline-none font-sans leading-relaxed"
-                />
-              </div>
-            )}
-
-            <div className="flex items-center justify-between pt-2 border-t border-gray-100">
-              <span className="text-xs text-gray-500">
-                Teléfono registrado:{' '}
-                <strong>{whatsAppTarget.phone || 'Se seleccionará contacto en WhatsApp'}</strong>
-              </span>
-              <div className="flex items-center gap-2">
-                <Button variant="outline" onClick={() => setWhatsAppTarget(null)}>
-                  Cancelar
-                </Button>
-                <button
-                  type="button"
-                  onClick={handleSendWhatsApp}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-colors cursor-pointer"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  Abrir WhatsApp y Enviar
-                </button>
-              </div>
-            </div>
-          </div>
-        </Modal>
-      )}
 
       {/* Paginación */}
       {pagination && pagination.pages > 1 && (

@@ -114,29 +114,6 @@ const GEMINI_TOOLS = [
           required: ['tourId'],
         },
       },
-      {
-        name: 'prepare_whatsapp_reminder',
-        description:
-          'Genera un botón directo de WhatsApp en el chat para enviar un recordatorio formal a un docente (sobre disponibilidad o documentos faltantes).',
-        parameters: {
-          type: 'OBJECT',
-          properties: {
-            teacherName: {
-              type: 'STRING',
-              description: 'Nombre completo del docente.',
-            },
-            phone: {
-              type: 'STRING',
-              description: 'Teléfono del docente (puede ir vacío si no tiene).',
-            },
-            message: {
-              type: 'STRING',
-              description: 'Mensaje formal prellenado para enviar por WhatsApp.',
-            },
-          },
-          required: ['teacherName', 'message'],
-        },
-      },
     ],
   },
 ];
@@ -242,16 +219,16 @@ Estás disponible EXCLUSIVAMENTE para personal administrativo. Hablas siempre en
 Ruta actual: \`${currentPathname || '/'}\`
 
 ### GUÍA DE MÓDULOS DE LA PLATAFORMA:
-1. **1. Maestros (\`/maestros\`)**: Alta/edición de docentes, estado de disponibilidad enviada desde el Portal Docente y recordatorio por WhatsApp en 1 clic. Al crear un docente se genera su cuenta de acceso automáticamente.
+1. **1. Maestros (\`/maestros\`)**: Alta/edición de docentes y consulta de disponibilidad horaria enviada desde el Portal Docente. Al crear un docente se genera su cuenta de acceso automáticamente.
 2. **2. Grupos (\`/grupos\`)**: Gestión de Carreras, Materias, Aulas, Grupos y Plantillas (Módulo 1 y Módulo 2), asignación de tutor y promoción de ciclos.
 3. **3. Fusión (\`/fusion-grupos\`)**: Une materias compartidas entre grupos/carreras para que compartan docente, aula y horario sincronizado.
 4. **4. Horarios (\`/horarios\`)**:
-   - **Matriz Inteligente**: Asigna maestros, días, horas y aulas viendo los bloques de disponibilidad enviados por cada docente. Incluye **Exportar Excel (.xls)**.
+   - **Matriz Inteligente**: Asigna maestros, días, horas y aulas viendo los bloques de disponibilidad enviados por cada docente. Incluye **Exportar Excel (.xls)** y acceso rápido al **Catálogo de Aulas**.
    - **Vista Semanal** y **Vista por Docente**: Revisión visual e impresión PDF/PNG.
    - **Validar y Enviar Horarios**: Los cambios se guardan en borrador (el docente ve "Horario en Preparación") hasta que Coordinación abre el panel de validación (que revisa choques de horario, choques de aula, horas incompletas y advertencias) y confirma el envío oficial al Portal Docente. También permite ocultar un horario de vuelta a borrador.
-5. **5. Contratos (\`/maestros/contratos\`)**: Generación y actualización del Anexo I y contratos docentes en PDF con horas semanales y tarifa.
-6. **6. Expedientes (\`/documentos\`)**: Control de los 10 documentos obligatorios por docente (CV, Acta, INE, Comprobante de domicilio, Constancia fiscal, CURP, Título, Cédula, Registro Q. Roo, Info Banco), descarga en .ZIP y recordatorio por WhatsApp.
-7. **7. Asistencia (\`/asistencia\`)**: Generación e impresión de listas de asistencia por grupo y materia.
+5. **5. Contratos (\`/maestros/contratos\`)**: Generación y actualización del Anexo I, contratos docentes en PDF con horas semanales y control de estado de firma (Pendiente / Firmado).
+6. **6. Expedientes (\`/documentos\`)**: Control y revisión (En revisión / Aprobado / Corrección) de los 10 documentos obligatorios por docente (CV, Acta, INE, Comprobante de domicilio, Constancia fiscal, CURP, Título, Cédula, Registro Q. Roo, Info Banco) y descarga en .ZIP.
+7. **7. Asistencia (\`/asistencia\`)**: Generación e impresión de listas de asistencia con filtros por maestro, día de la semana y módulo.
 8. **Accesos (\`/usuarios\`)**: Gestión de cuentas administrativas y docentes, contraseñas y seguridad.
 9. **Manual (\`/manual\`)**: Guía visual paso a paso para Administradores y Docentes.
 
@@ -272,7 +249,6 @@ ${assignedClasses.length > 0 ? assignedClasses.slice(0, 60).join('\n') : '  (Nin
 ### USO DE HERRAMIENTAS:
 1. Si el usuario pide ir, abrir o ver una sección, usa \`navigate_to_page\`.
 2. Si pide un recorrido interactivo de Horarios o Grupos, usa \`start_guided_tour\`.
-3. Si pide enviar un recordatorio por WhatsApp a un docente, usa \`prepare_whatsapp_reminder\` con su teléfono y un mensaje cordial listando sus pendientes reales.
 `;
   } catch (err) {
     console.error('Error building AI context:', err);
@@ -304,23 +280,6 @@ function executeToolCall(call: { name: string; args: any }): {
       clientAction: {
         type: 'START_TOUR',
         tourId: args?.tourId,
-      },
-    };
-  }
-
-  if (name === 'prepare_whatsapp_reminder') {
-    const cleanPhone = String(args?.phone || '').replace(/\D/g, '');
-    const encodedMsg = encodeURIComponent(String(args?.message || ''));
-    const whatsappUrl = cleanPhone
-      ? `https://wa.me/${cleanPhone.length === 10 ? '52' + cleanPhone : cleanPhone}?text=${encodedMsg}`
-      : `https://api.whatsapp.com/send?text=${encodedMsg}`;
-
-    return {
-      resultMessage: `Enlace de WhatsApp preparado para ${args?.teacherName || 'el docente'}.`,
-      clientAction: {
-        type: 'WHATSAPP',
-        url: whatsappUrl,
-        label: `Enviar WhatsApp a ${args?.teacherName || 'Docente'}`,
       },
     };
   }
@@ -357,12 +316,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const apiKey =
-      process.env.GEMINI_API_KEY ||
-      Buffer.from(
-        'QVEuQWI4Uk42S05HaGMtWDRoMV9HTTFGOUNWUEhVcEhvQUpobDc3MktwNy1GaENGME9ZdlE=',
-        'base64'
-      ).toString('utf-8');
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'El asistente IA no está configurado (falta la variable GEMINI_API_KEY en el servidor).',
+        },
+        { status: 503 }
+      );
+    }
 
     const body = await request.json();
     const { messages = [], pathname = '/' } = body;

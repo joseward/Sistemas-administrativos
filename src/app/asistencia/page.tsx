@@ -132,6 +132,8 @@ const TeacherAttendanceSheet = ({ teacher, assignments, selectedDate, isLast = t
 export default function AsistenciaPage() {
   const [teachers, setTeachers] = useState<any[]>([]);
   const [selectedTeacherId, setSelectedTeacherId] = useState<string>('');
+  const [selectedDay, setSelectedDay] = useState<string>('all');
+  const [selectedModulo, setSelectedModulo] = useState<string>('all');
   const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split('T')[0]);
 
   const [assignments, setAssignments] = useState<any[]>([]);
@@ -168,17 +170,27 @@ export default function AsistenciaPage() {
     };
   }, []);
 
-  // Obtener docentes que tienen clases asignadas
-  const teachersWithAssignments = useMemo(() => {
-    const activeTeacherIds = new Set(assignments.filter(a => !a.isAvailable).map(a => a.teacherId));
-    return teachers.filter(t => activeTeacherIds.has(t.id));
-  }, [teachers, assignments]);
+  // Filtrar asignaciones activas según día de la semana y módulo seleccionados
+  const filteredActiveAssignments = useMemo(() => {
+    return assignments.filter(a => {
+      if (a.isAvailable || !a.teacherId) return false;
+      if (selectedDay !== 'all' && String(a.scheduleDay) !== selectedDay) return false;
+      if (selectedModulo !== 'all' && String(a.modulo || 1) !== selectedModulo) return false;
+      return true;
+    });
+  }, [assignments, selectedDay, selectedModulo]);
 
-  // Asignaciones del maestro seleccionado (solo clases, no disponibilidad)
+  // Obtener docentes que tienen clases que coinciden con el filtro actual
+  const teachersWithAssignments = useMemo(() => {
+    const activeTeacherIds = new Set(filteredActiveAssignments.map(a => a.teacherId));
+    return teachers.filter(t => activeTeacherIds.has(t.id));
+  }, [teachers, filteredActiveAssignments]);
+
+  // Asignaciones del maestro seleccionado
   const teacherAssignments = useMemo(() => {
     if (!selectedTeacherId || selectedTeacherId === 'todos') return [];
-    return assignments.filter(a => a.teacherId === selectedTeacherId && !a.isAvailable);
-  }, [selectedTeacherId, assignments]);
+    return filteredActiveAssignments.filter(a => a.teacherId === selectedTeacherId);
+  }, [selectedTeacherId, filteredActiveAssignments]);
 
   const selectedTeacher = teachers.find(t => t.id === selectedTeacherId);
 
@@ -202,29 +214,33 @@ export default function AsistenciaPage() {
 
           <div className="flex items-center justify-between mb-8">
             <div>
-              <h1 className="text-4xl font-bold text-[#061266] flex items-center gap-3">
-                <CheckSquare className="w-9 h-9 text-emerald-600" />
+              <h1 className="text-3xl sm:text-4xl font-bold text-[#061266] flex items-center gap-3">
+                <CheckSquare className="w-8 h-8 text-emerald-600" />
                 Control de Asistencia
               </h1>
-              <p className="text-gray-600 mt-2">
-                Selecciona un maestro y su clase para generar la lista de asistencia imprimible.
+              <p className="text-gray-600 mt-1.5">
+                Filtra por docente, día de la semana o módulo para generar listas de asistencia imprimibles.
               </p>
             </div>
           </div>
 
           {/* Panel de Selección */}
-          <div className="bg-white rounded-lg shadow-md p-6 mb-8 border border-gray-200">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="bg-white rounded-xl shadow-md p-6 mb-8 border border-gray-200 space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               {/* Selector de Maestro */}
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">1. Seleccionar Maestro</label>
+                <label className="block text-xs font-bold uppercase text-gray-600 mb-1.5">
+                  1. Maestro
+                </label>
                 <select
                   value={selectedTeacherId}
                   onChange={(e) => setSelectedTeacherId(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900 bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 >
                   <option value="">-- Elija un maestro --</option>
-                  <option value="todos" className="font-bold text-blue-600">TODOS LOS MAESTROS (Lote completo)</option>
+                  <option value="todos" className="font-bold text-blue-600">
+                    TODOS ({teachersWithAssignments.length} docentes)
+                  </option>
                   {teachersWithAssignments.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.firstName} {t.lastName}
@@ -233,23 +249,62 @@ export default function AsistenciaPage() {
                 </select>
               </div>
 
-              {/* Espacio en blanco para centrar el formulario si antes había 3 columnas */}
-              <div className="hidden md:block"></div>
+              {/* Filtro por Día */}
+              <div>
+                <label className="block text-xs font-bold uppercase text-gray-600 mb-1.5">
+                  2. Día de la semana
+                </label>
+                <select
+                  value={selectedDay}
+                  onChange={(e) => setSelectedDay(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="all">Todos los días</option>
+                  {Object.entries(DAYS_OF_WEEK).map(([idx, label]) => (
+                    <option key={idx} value={idx}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Filtro por Módulo */}
+              <div>
+                <label className="block text-xs font-bold uppercase text-gray-600 mb-1.5">
+                  3. Módulo
+                </label>
+                <select
+                  value={selectedModulo}
+                  onChange={(e) => setSelectedModulo(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="all">Todos los módulos</option>
+                  <option value="1">Módulo 1</option>
+                  <option value="2">Módulo 2</option>
+                </select>
+              </div>
 
               {/* Selector de Fecha y Botón Imprimir */}
-              <div className="flex flex-col">
-                <label className="block text-sm font-semibold text-gray-700 mb-2">3. Fecha</label>
-                <div className="flex gap-3">
+              <div>
+                <label className="block text-xs font-bold uppercase text-gray-600 mb-1.5">
+                  4. Fecha e Impresión
+                </label>
+                <div className="flex gap-2">
                   <input
                     type="date"
                     value={selectedDate}
                     onChange={(e) => setSelectedDate(e.target.value)}
-                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-gray-900 bg-white focus:ring-2 focus:ring-blue-500"
+                    className="flex-1 min-w-0 px-2.5 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 bg-white focus:ring-2 focus:ring-blue-500"
                   />
                   <Button
                     onClick={handlePrint}
-                    disabled={!selectedTeacherId}
-                    className="flex items-center gap-2"
+                    disabled={
+                      !selectedTeacherId ||
+                      (selectedTeacherId === 'todos'
+                        ? teachersWithAssignments.length === 0
+                        : teacherAssignments.length === 0)
+                    }
+                    className="flex items-center gap-1.5 shrink-0"
                   >
                     <Printer className="w-4 h-4" />
                     Imprimir
@@ -269,14 +324,27 @@ export default function AsistenciaPage() {
               <div className="w-16 h-16 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-4">
                 <Printer className="w-8 h-8" />
               </div>
-              <h3 className="text-xl font-bold text-gray-800 mb-2">Impresión por Lote Lista</h3>
+              <h3 className="text-xl font-bold text-gray-800 mb-2">
+                {teachersWithAssignments.length > 0
+                  ? 'Impresión por Lote Lista'
+                  : 'Sin clases para este filtro'}
+              </h3>
               <p className="text-gray-500 mb-6 max-w-lg mx-auto">
-                Se generarán las listas de asistencia para todos los <b>{teachersWithAssignments.length} maestros</b> con clases asignadas.
-                Da clic en imprimir para generar el documento de múltiples páginas.
+                {teachersWithAssignments.length > 0 ? (
+                  <>
+                    Se generarán las listas de asistencia para <b>{teachersWithAssignments.length} docentes</b>
+                    {selectedDay !== 'all' ? ` del día ${DAYS_OF_WEEK[Number(selectedDay)]}` : ''}
+                    {selectedModulo !== 'all' ? ` (Módulo ${selectedModulo})` : ''}.
+                  </>
+                ) : (
+                  'No hay docentes con clases asignadas que coincidan con el día y módulo seleccionados.'
+                )}
               </p>
-              <Button onClick={handlePrint} className="px-8 py-3 text-lg bg-blue-600 hover:bg-blue-700">
-                Iniciar Impresión de {teachersWithAssignments.length} Hojas
-              </Button>
+              {teachersWithAssignments.length > 0 && (
+                <Button onClick={handlePrint} className="px-8 py-3 text-lg bg-blue-600 hover:bg-blue-700">
+                  Iniciar Impresión de {teachersWithAssignments.length} Hojas
+                </Button>
+              )}
             </div>
             
             {/* Hojas para imprimir en lote (solo visibles al imprimir) */}
@@ -285,7 +353,7 @@ export default function AsistenciaPage() {
                 <TeacherAttendanceSheet 
                   key={t.id} 
                   teacher={t} 
-                  assignments={assignments.filter(a => a.teacherId === t.id && !a.isAvailable)} 
+                  assignments={filteredActiveAssignments.filter(a => a.teacherId === t.id)} 
                   selectedDate={selectedDate} 
                   isLast={index === teachersWithAssignments.length - 1}
                 />
@@ -300,6 +368,12 @@ export default function AsistenciaPage() {
               selectedDate={selectedDate} 
               isLast={true}
             />
+          </div>
+        ) : selectedTeacher ? (
+          <div className="bg-white rounded-lg shadow-md p-12 text-center border border-gray-200 mt-8 print:hidden">
+            <p className="text-gray-600 font-medium">
+              {selectedTeacher.firstName} {selectedTeacher.lastName} no tiene clases asignadas para el filtro seleccionado.
+            </p>
           </div>
         ) : null}
 

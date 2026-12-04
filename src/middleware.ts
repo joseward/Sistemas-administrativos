@@ -21,6 +21,7 @@ function isDocenteAllowedApi(pathname: string): boolean {
   if (pathname.startsWith('/api/auth/')) return true;
   if (pathname.startsWith('/api/availability')) return true;
   if (pathname === '/api/users/change-password') return true;
+  if (pathname === '/api/portal-docente/profile') return true;
   if (/^\/api\/teachers\/[^/]+\/documents$/.test(pathname)) return true;
   return false;
 }

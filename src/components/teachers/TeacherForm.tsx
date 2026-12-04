@@ -5,7 +5,6 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button, Input, Select, Modal } from '@/components/ui';
-import { MOCK_TEACHERS, MOCK_SUBJECTS, MOCK_USERS } from '@/lib/mockData';
 
 // Esquema de validación
 const TeacherFormSchema = z.object({
@@ -23,7 +22,7 @@ interface TeacherFormProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: () => void;
-  schoolId: string;
+  schoolId?: string;
   editingTeacher?: {
     id: string;
     firstName: string;

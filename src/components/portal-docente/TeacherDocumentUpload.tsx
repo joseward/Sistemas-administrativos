@@ -3,7 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui';
-import { AlertCircle, CheckCircle2, FileText, Upload, ExternalLink } from 'lucide-react';
+import { AlertCircle, CheckCircle2, FileText, Upload, ExternalLink, XCircle, Clock } from 'lucide-react';
+import { parseDocumentReview } from '@/lib/documentReview';
 
 interface TeacherDocumentUploadProps {
   teacherId: string;
@@ -153,37 +154,62 @@ export function TeacherDocumentUpload({ teacherId }: TeacherDocumentUploadProps)
       <div className="space-y-3">
         {REQUIRED_DOCUMENTS.map(docInfo => {
           const uploadedDoc = documents.find(d => d.type === docInfo.type);
+          const review = uploadedDoc ? parseDocumentReview(uploadedDoc.description) : null;
 
           return (
             <div
               key={docInfo.type}
               className={`border rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors ${
-                uploadedDoc
-                  ? 'border-emerald-200/80 bg-emerald-50/20'
-                  : 'border-gray-200 bg-gray-50/50 hover:bg-gray-50'
+                review?.status === 'rejected'
+                  ? 'border-rose-300 bg-rose-50/40'
+                  : review?.status === 'approved'
+                    ? 'border-emerald-300 bg-emerald-50/30'
+                    : uploadedDoc
+                      ? 'border-blue-200/80 bg-blue-50/20'
+                      : 'border-gray-200 bg-gray-50/50 hover:bg-gray-50'
               }`}
             >
               <div className="flex-1">
-                <div className="flex items-center gap-2.5 mb-1">
+                <div className="flex flex-wrap items-center gap-2 mb-1">
                   <FileText
                     className={`w-4 h-4 shrink-0 ${
-                      uploadedDoc ? 'text-emerald-600' : 'text-gray-400'
+                      review?.status === 'rejected'
+                        ? 'text-rose-600'
+                        : review?.status === 'approved'
+                          ? 'text-emerald-600'
+                          : uploadedDoc
+                            ? 'text-blue-600'
+                            : 'text-gray-400'
                     }`}
                   />
                   <h3 className="font-semibold text-gray-900 text-sm">{docInfo.label}</h3>
-                  {uploadedDoc ? (
-                    <span className="inline-flex items-center gap-1 bg-emerald-100 text-emerald-800 text-xs px-2.5 py-0.5 rounded-full font-semibold">
-                      <CheckCircle2 className="w-3 h-3" />
-                      Entregado
-                    </span>
-                  ) : (
+                  {!uploadedDoc ? (
                     <span className="bg-amber-100 text-amber-800 text-xs px-2.5 py-0.5 rounded-full font-semibold">
                       Pendiente
                     </span>
+                  ) : review?.status === 'approved' ? (
+                    <span className="inline-flex items-center gap-1 bg-emerald-100 text-emerald-800 text-xs px-2.5 py-0.5 rounded-full font-semibold">
+                      <CheckCircle2 className="w-3 h-3" />
+                      Aprobado
+                    </span>
+                  ) : review?.status === 'rejected' ? (
+                    <span className="inline-flex items-center gap-1 bg-rose-100 text-rose-800 text-xs px-2.5 py-0.5 rounded-full font-semibold">
+                      <XCircle className="w-3 h-3" />
+                      Requiere corrección
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 bg-blue-100 text-blue-800 text-xs px-2.5 py-0.5 rounded-full font-semibold">
+                      <Clock className="w-3 h-3" />
+                      Entregado · En revisión
+                    </span>
                   )}
                 </div>
-                {uploadedDoc && uploadedDoc.description ? (
-                  <p className="text-xs text-gray-500 pl-6">Nota: {uploadedDoc.description}</p>
+                {review?.status === 'rejected' && review.note ? (
+                  <p className="text-xs text-rose-700 font-semibold pl-6">
+                    Observación de Coordinación: {review.note}
+                  </p>
+                ) : review?.note ? (
+                  <p className="text-xs text-gray-500 pl-6">Nota: {review.note}</p>
                 ) : (
                   <p className="text-xs text-gray-500 pl-6">Formato aceptado: PDF, Word.</p>
                 )}

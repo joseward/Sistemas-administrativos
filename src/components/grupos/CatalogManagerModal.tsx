@@ -27,7 +27,7 @@ const TAB_CONFIG: Array<{ key: CatalogTab; label: string; singular: string; plac
   { key: 'grupos', label: 'Grupos', singular: 'grupo', placeholder: 'Ej. 1° ISC - MAT' },
   { key: 'aulas', label: 'Aulas', singular: 'aula', placeholder: 'Ej. B4, LAB 2, VIRTUAL' },
   { key: 'cuatrimestres', label: 'Cuatrimestres', singular: 'cuatrimestre', placeholder: 'Ej. 11° Cuatrimestre' },
-  { key: 'bimestres', label: 'Bimestres', singular: 'bimestre', placeholder: 'Ej. Bimestre 3' },
+  { key: 'bimestres', label: 'Módulos', singular: 'módulo', placeholder: 'Ej. Módulo 3' },
   { key: 'años', label: 'Años', singular: 'ciclo escolar', placeholder: 'Ej. 2027-2028' },
 ];
 

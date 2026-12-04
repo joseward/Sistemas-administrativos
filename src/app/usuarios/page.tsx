@@ -4,10 +4,10 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { Button, Badge } from '@/components/ui';
 import { ShieldCheck, SlidersHorizontal, GraduationCap, Unlock, Info, ArrowLeft } from 'lucide-react';
-import { MOCK_USERS, type MockUser } from '@/lib/mockData';
 import { UserForm } from '@/components/usuarios/UserForm';
 import { ChangePasswordModal } from '@/components/usuarios/ChangePasswordModal';
 import { TeacherForm } from '@/components/teachers/TeacherForm';
+import { showToast } from '@/components/ui/ToastProvider';
 
 export default function UsuariosPage() {
   const [users, setUsers] = useState<any[]>([]);
@@ -87,13 +87,16 @@ export default function UsuariosPage() {
     if (confirm('¿Seguro que quieres eliminar este usuario?')) {
       try {
         const response = await fetch(`/api/users/${id}`, { method: 'DELETE' });
+        const data = await response.json().catch(() => ({}));
         if (response.ok) {
+          showToast('Usuario eliminado correctamente.', 'success');
           loadUsers();
         } else {
-          alert('Error al eliminar usuario');
+          showToast(data.error || 'Error al eliminar usuario', 'error');
         }
       } catch (error) {
         console.error('Error al eliminar:', error);
+        showToast('Error de conexión al eliminar usuario.', 'error');
       }
     }
   };
@@ -104,12 +107,13 @@ export default function UsuariosPage() {
         const response = await fetch(`/api/users/${id}/unblock`, { method: 'PUT' });
         if (response.ok) {
           loadUsers();
-          alert('Usuario desbloqueado exitosamente.');
+          showToast('Usuario desbloqueado exitosamente.', 'success');
         } else {
-          alert('Error al desbloquear usuario');
+          showToast('Error al desbloquear usuario.', 'error');
         }
       } catch (error) {
         console.error('Error al desbloquear:', error);
+        showToast('Error de conexión al desbloquear usuario.', 'error');
       }
     }
   };
@@ -129,13 +133,13 @@ export default function UsuariosPage() {
           Regresar al inicio
         </Link>
 
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
           <div>
-            <h1 className="text-4xl font-bold text-[#061266] flex items-center gap-3">
-              <ShieldCheck className="w-9 h-9 text-blue-600" />
+            <h1 className="text-3xl sm:text-4xl font-bold text-[#061266] flex items-center gap-3">
+              <ShieldCheck className="w-8 h-8 text-blue-600" />
               Gestión de Accesos y Usuarios
             </h1>
-            <p className="text-gray-600 mt-2">
+            <p className="text-gray-600 mt-1.5">
               Administra las cuentas del personal administrativo y verifica el acceso de los docentes.
             </p>
           </div>
@@ -144,7 +148,7 @@ export default function UsuariosPage() {
               + Nuevo Administrador
             </Button>
           ) : (
-            <Link href="/dashboard/teachers">
+            <Link href="/maestros">
               <Button size="lg" className="shadow-lg bg-emerald-600 hover:bg-emerald-700">
                 + Nuevo Docente
               </Button>

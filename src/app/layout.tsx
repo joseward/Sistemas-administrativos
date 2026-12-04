@@ -6,6 +6,7 @@ import { HeaderUserMenu } from '@/components/layout/HeaderUserMenu';
 import { TopNavBar } from '@/components/layout/TopNavBar';
 import { ContextualAssistant } from '@/components/layout/ContextualAssistant';
 import { TooltipProvider } from '@/components/ui/Tooltip';
+import { ToastProvider } from '@/components/ui/ToastProvider';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -40,12 +41,14 @@ export default function RootLayout({
         </header>
 
         {/* Main Content */}
-        <TooltipProvider>
-          <main>{children}</main>
-        </TooltipProvider>
+        <ToastProvider>
+          <TooltipProvider>
+            <main>{children}</main>
+          </TooltipProvider>
 
-        {/* Global Floating Assistant */}
-        <ContextualAssistant />
+          {/* Global Floating Assistant */}
+          <ContextualAssistant />
+        </ToastProvider>
       </body>
     </html>
   );

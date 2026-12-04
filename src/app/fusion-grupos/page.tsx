@@ -5,6 +5,7 @@ import { useCurriculum } from '@/context/CurriculumContext';
 import { Button } from '@/components/ui/Button';
 import Link from 'next/link';
 import { Link2, ArrowLeft, Sparkles, CheckCircle2, Layers } from 'lucide-react';
+import { showToast } from '@/components/ui/ToastProvider';
 
 export default function FusionGruposPage() {
   const { groups = [], subjects = [], templates = [], refreshData = () => {}, refreshTick } = useCurriculum() || {};
@@ -146,14 +147,15 @@ export default function FusionGruposPage() {
       });
       const data = await res.json();
       if (data.error) {
-        alert('Error al fusionar: ' + data.error);
+        showToast('Error al fusionar: ' + data.error, 'error');
       } else {
+        showToast('Materias fusionadas correctamente.', 'success');
         fetchAssignments();
         refreshData();
       }
     } catch (error) {
       console.error(error);
-      alert('Error inesperado al fusionar.');
+      showToast('Error inesperado al fusionar.', 'error');
     } finally {
       setFusingSuggestionKey(null);
     }
@@ -161,7 +163,7 @@ export default function FusionGruposPage() {
 
   const handleFuse = async () => {
     if (selectedToFuse.length < 2) {
-      alert('Debes seleccionar al menos 2 materias para fusionar.');
+      showToast('Debes seleccionar al menos 2 materias para fusionar.', 'warning');
       return;
     }
 
@@ -192,15 +194,16 @@ export default function FusionGruposPage() {
       const data = await res.json();
       
       if (data.error) {
-        alert('Error al fusionar: ' + data.error);
+        showToast('Error al fusionar: ' + data.error, 'error');
       } else {
         setSelectedToFuse([]);
+        showToast('Fusión creada correctamente.', 'success');
         fetchAssignments();
         refreshData();
       }
     } catch (error) {
       console.error(error);
-      alert('Error inesperado al fusionar.');
+      showToast('Error inesperado al fusionar.', 'error');
     } finally {
       setIsSubmitting(false);
     }

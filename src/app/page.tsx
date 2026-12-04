@@ -19,7 +19,7 @@ const MODULES = [
   {
     href: '/maestros',
     title: 'Maestros',
-    description: 'Gestionar docentes, disponibilidad horaria y recordatorios.',
+    description: 'Gestionar docentes, perfiles y disponibilidad horaria.',
     accent: '#061266',
     iconBg: 'bg-[#061266]/10 text-[#061266]',
     linkText: 'text-[#061266]',

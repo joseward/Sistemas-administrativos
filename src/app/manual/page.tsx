@@ -93,7 +93,7 @@ const ADMIN_MODULES: AdminModuleManual[] = [
         meaning: 'Abre directamente la sección de Horarios filtrando únicamente las clases que aún no tienen docente.',
       },
       {
-        label: 'Enviar recordatorios →',
+        label: 'Ver docentes pendientes →',
         colorClass: 'bg-amber-100 text-amber-800 border border-amber-300',
         meaning: 'Te lleva al listado de maestros que aún no han llenado sus horas disponibles.',
       },
@@ -105,13 +105,13 @@ const ADMIN_MODULES: AdminModuleManual[] = [
     id: 'maestros',
     number: '02',
     title: '1. Maestros (Padrón y Disponibilidad Sincronizada)',
-    subtitle: 'Alta de docentes, consulta de bloques disponibles y recordatorios por WhatsApp',
+    subtitle: 'Alta de docentes, perfiles y consulta en vivo de bloques disponibles',
     href: '/maestros',
     icon: Users,
     accentColor: 'text-blue-700',
     bgSoft: 'bg-blue-50',
     whatIsItFor:
-      'Permite dar de alta a los profesores (creando automáticamente su cuenta de acceso para el Portal Docente), ver directamente en la tabla qué días y horas enviaron como disponibles y mandarles recordatorios por WhatsApp.',
+      'Permite dar de alta a los profesores (creando automáticamente su cuenta de acceso para el Portal Docente) y consultar directamente en la tabla qué días y horas enviaron como disponibles.',
     steps: [
       {
         title: 'Registra al Docente una sola vez',
@@ -124,9 +124,9 @@ const ADMIN_MODULES: AdminModuleManual[] = [
           'En la columna "Disponibilidad", cuando un maestro envía su horario desde su Portal Docente, verás la insignia verde "Enviada (X)" y debajo las etiquetas exactas con sus días y horas libres (ej. Mar 08:00-13:00, Sáb 08:00-14:00).',
       },
       {
-        title: 'Envía Recordatorios Editables por WhatsApp',
+        title: 'Filtra Maestros Pendientes de Disponibilidad',
         description:
-          'Si un maestro aparece como "Pendiente", haz clic en el botón verde "Recordar". Podrás revisar o personalizar el mensaje (e incluso guardar una nueva plantilla predeterminada) antes de abrir WhatsApp.',
+          'Desde el Panel de Inicio puedes abrir la vista filtrada de docentes activos que todavía no registran sus horarios disponibles.',
       },
     ],
     buttons: [
@@ -139,11 +139,6 @@ const ADMIN_MODULES: AdminModuleManual[] = [
         label: 'Enviada (3) · Mar 08:00-13:00',
         colorClass: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
         meaning: 'Muestra directamente en la tabla los días y rangos de horas que el docente registró como libres.',
-      },
-      {
-        label: 'Recordar (WhatsApp)',
-        colorClass: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
-        meaning: 'Abre la vista previa editable del mensaje de WhatsApp para solicitarle su disponibilidad.',
       },
     ],
     proTip:
@@ -349,36 +344,36 @@ const ADMIN_MODULES: AdminModuleManual[] = [
   {
     id: 'documentos',
     number: '07',
-    title: '6. Expedientes Digitales (Control de 10 Documentos)',
-    subtitle: 'Revisión de documentos PDF/Word, descarga en .ZIP y recordatorios por WhatsApp',
+    title: '6. Expedientes Digitales (Control y Revisión de 10 Documentos)',
+    subtitle: 'Revisión de documentos PDF/Word, validación (Aprobado / Corrección) y descarga en .ZIP',
     href: '/documentos',
     icon: FolderOpen,
     accentColor: 'text-sky-600',
     bgSoft: 'bg-sky-50',
     whatIsItFor:
-      'Permite supervisar el progreso de entrega de los 10 documentos oficiales de cada maestro (CV, Acta, INE, Comprobante de domicilio, Constancia Fiscal, CURP, Título, Cédula, Registro Q. Roo y Datos Bancarios).',
+      'Permite supervisar y validar la entrega de los 10 documentos oficiales de cada maestro (CV, Acta, INE, Comprobante de domicilio, Constancia Fiscal, CURP, Título, Cédula, Registro Q. Roo y Datos Bancarios).',
     steps: [
       {
         title: 'Verifica la Barra de Progreso (0 / 10 a 10 / 10)',
         description:
-          'En la tabla principal verás cuántos documentos lleva entregados cada docente y cuántos le faltan.',
+          'En la tabla principal verás cuántos documentos lleva entregados cada docente y puedes filtrar rápidamente por Incompletos o Completos.',
       },
       {
-        title: 'Solicita Documentos Faltantes por WhatsApp en 1 Clic',
+        title: 'Aprueba o Marca Correcciones por Documento',
         description:
-          'Al presionar el botón verde "Recordar", el sistema redacta automáticamente un mensaje de WhatsApp personalizado con la lista con viñetas de los documentos exactos que le faltan a ese profesor.',
+          'Dentro de "Ver Detalles" puedes revisar cada archivo y marcarlo como "Aprobado" o "Corrección" indicando una observación breve (ej. documento borroso o vencido) para que el maestro la vea en su Portal Docente y lo sustituya.',
       },
       {
         title: 'Visualiza o Descarga el Expediente Completo en .ZIP',
         description:
-          'Haz clic en "Ver Detalles" para abrir cada PDF en el navegador o presiona "Descargar Todos (.ZIP)" para bajar la carpeta comprimida con toda la documentación del maestro.',
+          'Abre cada PDF directamente en el navegador o presiona "Descargar Todos (.ZIP)" para bajar la carpeta comprimida con toda la documentación del maestro.',
       },
     ],
     buttons: [
       {
-        label: 'Recordar (WhatsApp con lista de faltantes)',
+        label: 'Aprobar / Corrección',
         colorClass: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
-        meaning: 'Detecta automáticamente cuáles de los 10 documentos no ha subido el maestro y arma el mensaje de WhatsApp.',
+        meaning: 'Registra el estado de revisión administrativa de cada documento y muestra la observación al docente.',
       },
       {
         label: 'Descargar Todos (.ZIP)',
@@ -387,24 +382,24 @@ const ADMIN_MODULES: AdminModuleManual[] = [
       },
     ],
     proTip:
-      'Cada vez que el maestro sube o actualiza un archivo desde su Portal Docente, aparece aquí al instante sin necesidad de recargar.',
+      'Cada vez que el maestro sube o sustituye un archivo desde su Portal Docente, aparece aquí al instante para su revisión.',
   },
   {
     id: 'asistencia-usuarios',
     number: '08',
     title: '7. Asistencia, Accesos y Seguridad de la Plataforma',
-    subtitle: 'Listas de firma con Aula/Módulo, gestión de contraseñas y blindaje de seguridad',
+    subtitle: 'Listas de firma filtrables por día/módulo, gestión de contraseñas y blindaje de seguridad',
     href: '/asistencia',
     icon: Shield,
     accentColor: 'text-emerald-600',
     bgSoft: 'bg-emerald-50',
     whatIsItFor:
-      'En "7. Asistencia" imprimes las hojas de control de asistencia con materia, grupo, módulo, horario y aula; y en "Accesos" administras cuentas de administradores y docentes protegidas con seguridad avanzada.',
+      'En "7. Asistencia" imprimes las hojas de control de asistencia filtradas por maestro, día de la semana o módulo; y en "Accesos" administras cuentas de administradores y docentes protegidas con seguridad avanzada.',
     steps: [
       {
         title: 'Imprime Listas de Asistencia Individuales o por Lote (/asistencia)',
         description:
-          'Elige a un docente (o "TODOS LOS MAESTROS"), selecciona la fecha y presiona "Imprimir". La hoja incluye automáticamente el Módulo, los grupos (consolidando fusiones), el Horario, el Aula y el recuadro de firma.',
+          'Elige a un docente (o "TODOS LOS MAESTROS"), filtra por Día de la semana (ej. Sábado) o Módulo, selecciona la fecha y presiona "Imprimir". La hoja incluye automáticamente el Módulo, los grupos (consolidando fusiones), el Horario, el Aula y el recuadro de firma.',
       },
       {
         title: 'Gestiona Cuentas, Contraseñas y Desbloqueos (/usuarios)',
@@ -414,14 +409,14 @@ const ADMIN_MODULES: AdminModuleManual[] = [
       {
         title: 'Seguridad Activa en Toda la Plataforma',
         description:
-          'El sistema cuenta con bloqueo automático contra fuerza bruta (por cuenta y por IP), sesiones cifradas JWT HTTP-Only, aislamiento estricto por rol (un docente no puede acceder a rutas ni APIs de administrador) y validación de archivos (máx. 10 MB, solo PDF/Word).',
+          'El sistema cuenta con bloqueo automático contra fuerza bruta (por cuenta y por IP), sesiones cifradas JWT HTTP-Only, aislamiento estricto por rol (un docente no puede acceder a rutas ni APIs de administrador), Row Level Security (RLS) activo en todas las tablas de Supabase y validación de archivos (máx. 10 MB, solo PDF/Word).',
       },
     ],
     buttons: [
       {
         label: 'TODOS LOS MAESTROS (Lote completo)',
         colorClass: 'bg-blue-600 text-white',
-        meaning: 'En Asistencia, genera en un solo documento imprimible las hojas de firma de todos los profesores con clases.',
+        meaning: 'En Asistencia, genera en un solo documento imprimible las hojas de firma de todos los profesores con clases que coincidan con el filtro.',
       },
       {
         label: 'Desbloquear / Cambiar Contraseña',
@@ -441,15 +436,15 @@ const AI_PROMPT_EXAMPLES = [
       '¿Qué materias faltan por asignar en este ciclo?',
       '¿Qué maestros todavía no han enviado su disponibilidad?',
       '¿A qué docentes les faltan documentos en su expediente?',
-      '¿Qué grupos o materias me recomiendas fusionar?',
+      '¿Qué docentes tienen horario en borrador sin enviar?',
     ],
   },
   {
-    category: 'Acciones y Navegación Automática',
+    category: 'Guía y Navegación Rápida',
     examples: [
       'Llévame a las materias pendientes en Horarios',
+      '¿Cómo funciona el botón Validar y Enviar Horarios?',
       'Inicia el tour guiado de grupos',
-      'Envíale un recordatorio de WhatsApp al maestro José Manuel',
       'Llévame al departamento de Fusión de Grupos',
     ],
   },

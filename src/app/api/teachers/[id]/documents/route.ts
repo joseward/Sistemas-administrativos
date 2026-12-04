@@ -221,3 +221,71 @@ export async function POST(
     );
   }
 }
+
+// PATCH /api/teachers/[id]/documents — Revisión administrativa (Aprobado / Corrección / Pendiente)
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const token = request.cookies.get('auth-token')?.value;
+    if (!token) {
+      return NextResponse.json({ success: false, error: 'No autorizado' }, { status: 401 });
+    }
+
+    try {
+      const { payload } = await jwtVerify(token, new TextEncoder().encode(JWT_SECRET));
+      if (payload.role !== 'admin') {
+        return NextResponse.json(
+          { success: false, error: 'Solo administradores pueden validar documentos' },
+          { status: 403 }
+        );
+      }
+    } catch {
+      return NextResponse.json({ success: false, error: 'Sesión inválida' }, { status: 401 });
+    }
+
+    const body = await request.json();
+    const { documentId, status, note } = body;
+
+    if (!documentId || !['pending', 'approved', 'rejected'].includes(status)) {
+      return NextResponse.json(
+        { success: false, error: 'Se requiere documentId y un estado válido' },
+        { status: 400 }
+      );
+    }
+
+    const existing = await prisma.teacherDocument.findFirst({
+      where: { id: documentId, teacherId: params.id },
+    });
+    if (!existing) {
+      return NextResponse.json(
+        { success: false, error: 'Documento no encontrado' },
+        { status: 404 }
+      );
+    }
+
+    const cleanNote = typeof note === 'string' ? note.trim().slice(0, 180) : '';
+    let newDescription = cleanNote;
+    if (status === 'approved') {
+      newDescription = cleanNote ? `[APROBADO] ${cleanNote}` : '[APROBADO]';
+    } else if (status === 'rejected') {
+      newDescription = cleanNote
+        ? `[CORRECCION] ${cleanNote}`
+        : '[CORRECCION] Favor de volver a subir el documento legible.';
+    }
+
+    const updated = await prisma.teacherDocument.update({
+      where: { id: existing.id },
+      data: { description: newDescription },
+    });
+
+    return NextResponse.json({ success: true, data: updated });
+  } catch (error) {
+    console.error('Error reviewing document:', error);
+    return NextResponse.json(
+      { success: false, error: 'No se pudo actualizar la revisión del documento' },
+      { status: 500 }
+    );
+  }
+}

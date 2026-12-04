@@ -7,7 +7,6 @@ import {
   Send,
   Sparkles,
   ArrowRight,
-  MessageCircle,
   Loader2,
   Trash2,
   CheckCircle2,
@@ -15,7 +14,7 @@ import {
 } from 'lucide-react';
 
 interface AssistantAction {
-  type: 'NAVIGATE' | 'START_TOUR' | 'REFRESH_DATA' | 'WHATSAPP';
+  type: 'NAVIGATE' | 'START_TOUR' | 'REFRESH_DATA';
   url?: string;
   label?: string;
   tourId?: string;
@@ -162,7 +161,7 @@ export function ContextualAssistant() {
       return [
         '¿A qué maestros les faltan documentos?',
         '¿Cuáles son los 10 documentos obligatorios?',
-        'Prepárame un recordatorio de WhatsApp',
+        'Llévame a 1. Maestros',
       ];
     }
 
@@ -377,20 +376,6 @@ export function ContextualAssistant() {
                   {msg.actions && msg.actions.length > 0 && (
                     <div className="mt-2.5 pt-2 border-t border-gray-100 flex flex-col gap-1.5">
                       {msg.actions.map((act, aIdx) => {
-                        if (act.type === 'WHATSAPP' && act.url) {
-                          return (
-                            <a
-                              key={aIdx}
-                              href={act.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-colors"
-                            >
-                              <MessageCircle className="w-3.5 h-3.5" />
-                              {act.label || 'Abrir WhatsApp'}
-                            </a>
-                          );
-                        }
                         if ((act.type === 'NAVIGATE' || act.type === 'REFRESH_DATA') && act.url) {
                           return (
                             <button
