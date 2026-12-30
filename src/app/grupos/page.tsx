@@ -3,6 +3,7 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { Button, Modal } from '@/components/ui';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { driver } from 'driver.js';
 import 'driver.js/dist/driver.css';
 import { MOCK_ASSIGNMENTS, MockGroupTemplate, DAYS_OF_WEEK } from '@/lib/mockData';
@@ -14,21 +15,13 @@ import { QuickAddGroupModal } from '@/components/grupos/QuickAddGroupModal';
 import { AcademicManagerGroupPanel } from '@/components/grupos/AcademicManagerGroupPanel';
 import { useCurriculum } from '@/context/CurriculumContext';
 import {
-  Copy,
   Plus,
-  Trash2,
-  Edit3,
   ArrowRight,
-  Layers,
-  Building2,
-  Clock,
   TrendingUp,
-  ArrowLeft,
   CheckCircle2,
   AlertCircle,
   Search,
   ChevronDown,
-  Info,
   Settings,
   LayoutList,
   Columns,
@@ -732,120 +725,100 @@ export default function GruposPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f4f6f9] p-4 sm:p-6 font-sans">
-      <div className="max-w-[1440px] mx-auto bg-white rounded-lg shadow-xs border border-gray-200 p-5 sm:p-7">
-        {/* Navegación superior */}
-        <div className="flex items-center justify-between mb-3">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-xs text-gray-500 hover:text-[#1e5a99] font-medium transition-colors"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            Regresar al panel principal
-          </Link>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
+    <div className="max-w-[1380px] mx-auto px-5 sm:px-7 py-5">
+      <PageHeader
+        section="Planeación"
+        title="Grupos"
+        subtitle="Configuración de grupos por plan de estudios, grado, módulo y materias asignadas."
+        actions={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => setShowAllExpanded(!showAllExpanded)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-700 text-xs font-semibold transition-colors cursor-pointer"
-              title="Alternar entre vista por columnas (Academic Manager) o vista de todas las tablas desplegadas"
+              title="Alternar entre vista de 3 columnas y lista desplegada"
             >
               {showAllExpanded ? (
                 <>
-                  <Columns className="w-3.5 h-3.5 text-[#1e5a99]" />
-                  Vista por Columnas (Grados / Grupos)
+                  <Columns className="w-3.5 h-3.5" />
+                  Vista 3 columnas
                 </>
               ) : (
                 <>
-                  <LayoutList className="w-3.5 h-3.5 text-gray-500" />
-                  Desplegar Todos ({filteredGroups.length})
+                  <LayoutList className="w-3.5 h-3.5" />
+                  Desplegar todos ({filteredGroups.length})
                 </>
               )}
-            </button>
-          </div>
-        </div>
-
-        {/* =================================================================== */}
-        {/* ENCABEZADO ESTILO ACADEMIC MANAGER (FOTOS 3 Y 5)                    */}
-        {/* =================================================================== */}
-        <div className="mb-6">
-          <h1 className="text-2xl sm:text-[26px] font-normal text-[#1e5a99] tracking-tight mb-2">
-            Configuración de grupos
-          </h1>
-          <p className="text-xs sm:text-[13px] text-gray-600 leading-relaxed">
-            Esta herramienta te ayudará a configurar los grupos de cada ciclo/periodo escolar. Para comenzar selecciona el plantel, plan de estudios y periodo/ciclo de los cuales deseas consultar o administrar sus grupos.
-          </p>
-          <p className="text-xs sm:text-[13px] text-gray-600 leading-relaxed mt-0.5">
-            O bien puedes acceder a{' '}
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
               onClick={handleBulkPromoteClick}
-              className="text-[#e67e22] hover:underline font-medium cursor-pointer"
             >
-              reutilizar la configuración de grupos (promover ciclo)
-            </button>
-            , a la{' '}
-            <button
-              type="button"
+              <TrendingUp className="w-3.5 h-3.5" />
+              Promover ciclo
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => setIsCatalogModalOpen(true)}
-              className="text-[#e67e22] hover:underline font-medium cursor-pointer"
             >
-              configuración rápida de grupos y catálogos
-            </button>{' '}
-            o a la{' '}
-            <Link
-              href="/horarios"
-              className="text-[#e67e22] hover:underline font-medium"
+              <Settings className="w-3.5 h-3.5" />
+              Catálogos
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => setIsQuickAddGroupOpen(true)}
             >
-              configuración de grupos por profesor
-            </Link>
-            .
-          </p>
-        </div>
+              <Plus className="w-3.5 h-3.5" />
+              Nuevo grupo
+            </Button>
+          </>
+        }
+      />
 
+      <div className="bg-white rounded-[6px] border border-[#e2e0da] p-4 sm:p-5">
         {/* =================================================================== */}
         {/* BARRA SUPERIOR DE FILTROS CON BUSCADOR EN PLAN DE ESTUDIOS          */}
         {/* =================================================================== */}
         <div
           id="filtros-grupos"
-          className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end pb-6 mb-6 border-b border-gray-200"
+          className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end pb-4 mb-5 border-b border-[#eceae4]"
         >
           {/* 1. Plantel */}
           <div className="md:col-span-3">
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+            <label className="block text-[11px] font-semibold uppercase tracking-[0.04em] text-[#5b6270] mb-1">
               Plantel
             </label>
             <select
-              className="w-full border border-gray-300 rounded px-3 py-2 text-xs text-gray-700 bg-white focus:border-[#007bff] focus:outline-none uppercase"
+              className="w-full border border-[#cfccc4] rounded-[5px] px-3 py-2 text-[12px] text-[#181b20] bg-white focus:border-[#061266] focus:outline-none uppercase"
               defaultValue="PLAYA"
             >
               <option value="PLAYA">UNIVERSIDAD AZTLÁN PLAYA DEL CARMEN</option>
             </select>
           </div>
 
-          {/* 2. Plan Estudios (Dropdown con Lupa y Buscador Interno idéntico a Foto 3) */}
+          {/* 2. Plan Estudios */}
           <div className="md:col-span-4 relative" ref={careerDropdownRef}>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-              Plan Estudios
+            <label className="block text-[11px] font-semibold uppercase tracking-[0.04em] text-[#5b6270] mb-1">
+              Plan de estudios
             </label>
             <button
               type="button"
               onClick={() => setIsCareerDropdownOpen(!isCareerDropdownOpen)}
-              className="w-full border border-gray-300 rounded px-3 py-2 text-xs text-left text-gray-700 bg-white hover:border-gray-400 focus:border-[#007bff] focus:outline-none flex items-center justify-between cursor-pointer"
+              className="w-full border border-[#cfccc4] rounded-[5px] px-3 py-2 text-[12px] text-left text-[#181b20] bg-white hover:border-[#9d9a90] focus:border-[#061266] focus:outline-none flex items-center justify-between cursor-pointer"
             >
               <span className="truncate uppercase font-medium">
                 {selectedCareerObj
                   ? selectedCareerObj.name
                   : 'TODOS LOS PLANES DE ESTUDIO'}
               </span>
-              <ChevronDown className="w-3.5 h-3.5 text-gray-500 shrink-0 ml-2" />
+              <ChevronDown className="w-3.5 h-3.5 text-[#7c8290] shrink-0 ml-2" />
             </button>
 
             {isCareerDropdownOpen && (
-              <div className="absolute left-0 right-0 top-full mt-0.5 bg-white border border-gray-300 rounded shadow-xl z-50 overflow-hidden">
-                {/* Input de búsqueda con lupa (Foto 3) */}
-                <div className="p-1.5 border-b border-gray-200 bg-white">
+              <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-[#cfccc4] rounded-[5px] shadow-lg z-50 overflow-hidden">
+                <div className="p-1.5 border-b border-[#eceae4] bg-white">
                   <div className="relative">
                     <input
                       type="text"
@@ -853,14 +826,13 @@ export default function GruposPage() {
                       onChange={e => setCareerSearchQuery(e.target.value)}
                       placeholder="Buscar plan de estudios..."
                       autoFocus
-                      className="w-full border border-gray-300 rounded px-2.5 py-1.5 pr-8 text-xs text-gray-800 focus:border-[#007bff] focus:outline-none"
+                      className="w-full border border-[#cfccc4] rounded-[4px] px-2.5 py-1.5 pr-8 text-[12px] text-[#181b20] focus:border-[#061266] focus:outline-none"
                     />
-                    <Search className="w-3.5 h-3.5 text-gray-400 absolute right-2.5 top-1/2 -translate-y-1/2" />
+                    <Search className="w-3.5 h-3.5 text-[#7c8290] absolute right-2.5 top-1/2 -translate-y-1/2" />
                   </div>
                 </div>
 
-                {/* Lista desplegable con selección azul estilo Academic Manager */}
-                <div className="max-h-56 overflow-y-auto divide-y divide-gray-50 text-xs">
+                <div className="max-h-56 overflow-y-auto divide-y divide-[#f1efe9] text-[12px]">
                   <button
                     type="button"
                     onClick={() => {
@@ -870,8 +842,8 @@ export default function GruposPage() {
                     }}
                     className={`w-full text-left px-3 py-2 uppercase transition-colors cursor-pointer ${
                       !filters.careerId
-                        ? 'bg-[#0088cc] text-white font-semibold'
-                        : 'text-gray-700 hover:bg-[#0088cc] hover:text-white'
+                        ? 'bg-[#061266] text-white font-medium'
+                        : 'text-[#181b20] hover:bg-[#f8f7f4]'
                     }`}
                   >
                     TODOS LOS PLANES DE ESTUDIO
@@ -889,8 +861,8 @@ export default function GruposPage() {
                         }}
                         className={`w-full text-left px-3 py-2 uppercase transition-colors cursor-pointer ${
                           isSelected
-                            ? 'bg-[#0088cc] text-white font-semibold'
-                            : 'text-gray-700 hover:bg-[#0088cc] hover:text-white'
+                            ? 'bg-[#061266] text-white font-medium'
+                            : 'text-[#181b20] hover:bg-[#f8f7f4]'
                         }`}
                       >
                         {c.name}
@@ -898,7 +870,7 @@ export default function GruposPage() {
                     );
                   })}
                   {searchableCareers.length === 0 && (
-                    <div className="px-3 py-3 text-gray-400 text-center">
+                    <div className="px-3 py-3 text-[#7c8290] text-center">
                       No se encontraron planes con &ldquo;{careerSearchQuery}&rdquo;
                     </div>
                   )}
@@ -907,9 +879,9 @@ export default function GruposPage() {
             )}
           </div>
 
-          {/* 3. Periodo (Ciclo + Módulo estilo Foto 5) */}
+          {/* 3. Periodo */}
           <div className="md:col-span-3">
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+            <label className="block text-[11px] font-semibold uppercase tracking-[0.04em] text-[#5b6270] mb-1">
               Periodo
             </label>
             <select
@@ -922,7 +894,7 @@ export default function GruposPage() {
                   modulo: modVal === 'ALL' ? '' : modVal,
                 }));
               }}
-              className="w-full border border-gray-300 rounded px-3 py-2 text-xs text-gray-700 bg-white focus:border-[#007bff] focus:outline-none uppercase"
+              className="w-full border border-[#cfccc4] rounded-[5px] px-3 py-2 text-[12px] text-[#181b20] bg-white focus:border-[#061266] focus:outline-none uppercase"
             >
               <option value="Todos los años|ALL">
                 (CUAT) {academicYears[0]?.value || '2026-2027'} · TODOS LOS PERIODOS
@@ -941,24 +913,16 @@ export default function GruposPage() {
             </select>
           </div>
 
-          {/* 4. Botones Azules y Verdes a la derecha (Fotos 3 y 5) */}
-          <div className="md:col-span-2 flex flex-col gap-2">
-            <button
+          {/* 4. Actualizar */}
+          <div className="md:col-span-2 flex items-center gap-2">
+            <Button
               type="button"
+              size="sm"
               onClick={() => refreshData()}
-              className="w-full py-2 px-4 rounded bg-[#007bff] hover:bg-blue-600 text-white font-semibold text-xs shadow-2xs transition-colors cursor-pointer text-center"
+              className="w-full h-[35px]"
             >
-              Buscar
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsCatalogModalOpen(true)}
-              className="w-full py-2 px-3 rounded bg-[#38a169] hover:bg-emerald-700 text-white font-semibold text-xs shadow-2xs transition-colors cursor-pointer text-center flex items-center justify-center gap-1.5"
-              title="Abrir catálogo de carreras, materias, aulas y grupos"
-            >
-              <Settings className="w-3.5 h-3.5" />
-              Configuración rápida
-            </button>
+              Actualizar
+            </Button>
           </div>
         </div>
 
@@ -967,31 +931,25 @@ export default function GruposPage() {
         {/* =================================================================== */}
         {!showAllExpanded ? (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-h-[500px]">
-            {/* COLUMNA 1: GRADOS (1° a 10°) — Foto 4 */}
+            {/* COLUMNA 1: GRADOS */}
             <div id="columna-grados" className="lg:col-span-2">
-              <div className="flex items-center justify-between pb-2 mb-2 border-b border-gray-200">
-                <span className="text-xs font-semibold text-[#3b82f6]">Grados</span>
-                <span
-                  className="w-4 h-4 rounded-full bg-[#e67e22] text-white text-[10px] font-bold flex items-center justify-center"
-                  title="Selecciona un grado para ver o agregar sus grupos"
-                >
-                  i
-                </span>
+              <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#eceae4]">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#5b6270]">Grados</span>
               </div>
 
-              <div className="border border-gray-200 rounded bg-gray-50/60 divide-y divide-gray-200/70 overflow-hidden">
+              <div className="border border-[#e2e0da] rounded-[5px] bg-[#f8f7f4] divide-y divide-[#eceae4] overflow-hidden">
                 {/* Opción: Todos los grados */}
                 <button
                   type="button"
                   onClick={() => setFilters(prev => ({ ...prev, cuatrimestre: '' }))}
-                  className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between transition-colors cursor-pointer ${
+                  className={`w-full px-3 py-2 text-left text-[12px] flex items-center justify-between transition-colors cursor-pointer tabular-nums ${
                     filters.cuatrimestre === ''
-                      ? 'bg-[#f0d5c8] text-gray-900 font-bold border-l-4 border-[#e67e22]'
-                      : 'text-gray-600 hover:bg-gray-100'
+                      ? 'bg-[#061266] text-white font-medium'
+                      : 'text-[#5b6270] hover:bg-[#f1efe9] hover:text-[#181b20]'
                   }`}
                 >
                   <span>Todos</span>
-                  <span className="text-[10px] font-semibold text-gray-500">
+                  <span className={`text-[11px] ${filters.cuatrimestre === '' ? 'text-white/80' : 'text-[#7c8290]'}`}>
                     {allCareerGroups.length}
                   </span>
                 </button>
@@ -1011,19 +969,17 @@ export default function GruposPage() {
                           cuatrimestre: String(gradeNum),
                         }))
                       }
-                      className={`w-full px-3.5 py-2 text-left text-xs flex items-center justify-between transition-colors cursor-pointer ${
+                      className={`w-full px-3 py-2 text-left text-[12px] flex items-center justify-between transition-colors cursor-pointer tabular-nums ${
                         isSelected
-                          ? 'bg-[#f0d5c8] text-gray-900 font-bold border-l-4 border-[#e67e22]'
-                          : 'text-gray-600 hover:bg-gray-100'
+                          ? 'bg-[#061266] text-white font-medium'
+                          : 'text-[#5b6270] hover:bg-[#f1efe9] hover:text-[#181b20]'
                       }`}
                     >
-                      <span>{gradeNum} °</span>
+                      <span>{gradeNum}° cuatrimestre</span>
                       {count > 0 && (
                         <span
-                          className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                            isSelected
-                              ? 'bg-[#e67e22] text-white'
-                              : 'bg-gray-200 text-gray-700'
+                          className={`text-[11px] font-medium ${
+                            isSelected ? 'text-[#fdb515]' : 'text-[#7c8290]'
                           }`}
                         >
                           {count}
@@ -1035,47 +991,45 @@ export default function GruposPage() {
               </div>
             </div>
 
-            {/* COLUMNA 2: GRUPOS + BOTÓN "+ Agregar" EN NARANJA — Foto 4 */}
+            {/* COLUMNA 2: GRUPOS */}
             <div className="lg:col-span-3">
-              <div className="flex items-center justify-between pb-2 mb-2 border-b border-gray-200">
-                <span className="text-xs font-semibold text-[#3b82f6]">Grupos</span>
+              <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#eceae4]">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#5b6270]">Grupos</span>
                 <button
                   id="btn-agregar-grupo"
                   type="button"
                   onClick={() => setIsQuickAddGroupOpen(true)}
-                  className="text-xs font-semibold text-[#e67e22] hover:text-[#d35400] flex items-center gap-0.5 transition-colors cursor-pointer"
+                  className="text-[12px] font-medium text-[#061266] hover:underline flex items-center gap-0.5 cursor-pointer"
                 >
                   <span>+ Agregar</span>
                 </button>
               </div>
 
-              {/* Buscador rápido dentro de la columna de grupos */}
               <div className="mb-2.5">
                 <input
                   type="text"
                   value={searchTerm}
                   onChange={e => setSearchTerm(e.target.value)}
                   placeholder="Filtrar grupo o materia..."
-                  className="w-full border border-gray-200 rounded px-2.5 py-1.5 text-xs text-gray-700 bg-gray-50 focus:bg-white focus:border-[#007bff] focus:outline-none"
+                  className="w-full border border-[#cfccc4] rounded-[5px] px-2.5 py-1.5 text-[12px] text-[#181b20] bg-white focus:border-[#061266] focus:outline-none"
                 />
               </div>
 
-              {/* Lista de Tarjetas Compactas de Grupos (Foto 4) */}
               {filteredGroups.length === 0 ? (
-                <div className="border border-gray-200 rounded bg-gray-50/70 p-5 text-center">
-                  <p className="text-xs text-gray-500 font-medium mb-3">
-                    Sin Grupos en este grado
+                <div className="border border-[#e2e0da] rounded-[5px] bg-[#f8f7f4] p-5 text-center">
+                  <p className="text-[12px] text-[#5b6270] mb-3">
+                    Sin grupos en este grado
                   </p>
-                  <button
+                  <Button
                     type="button"
+                    size="sm"
                     onClick={() => setIsQuickAddGroupOpen(true)}
-                    className="px-3 py-1.5 rounded bg-[#007bff] hover:bg-blue-600 text-white text-xs font-semibold transition-colors cursor-pointer"
                   >
                     + Agregar grupo
-                  </button>
+                  </Button>
                 </div>
               ) : (
-                <div className="space-y-2 max-h-[540px] overflow-y-auto pr-1">
+                <div className="space-y-1.5 max-h-[540px] overflow-y-auto pr-1">
                   {filteredGroups.map(g => {
                     const isSelected = activeSelectedGroup?.groupId === g.groupId;
                     const tpl = g.modules[1].template || g.modules[2].template;
@@ -1086,7 +1040,6 @@ export default function GruposPage() {
                     ).toUpperCase();
                     const aulaLabel = tpl?.classroom || 'Por asignar';
 
-                    // Extraer capacidad mínima y máxima (si se guardó en section "1-50")
                     let minCap = 1;
                     let maxCap = g.group.totalStudents || 50;
                     if (g.group.section && g.group.section.includes('-')) {
@@ -1103,32 +1056,25 @@ export default function GruposPage() {
                       <div
                         key={g.groupId}
                         onClick={() => setSelectedGroupId(g.groupId)}
-                        className={`p-3 rounded border transition-all cursor-pointer select-none ${
+                        className={`p-2.5 rounded-[5px] border transition-colors cursor-pointer select-none ${
                           isSelected
-                            ? 'bg-[#f0d5c8] border-[#d97742] shadow-2xs'
-                            : 'bg-gray-50/90 hover:bg-gray-100/90 border-gray-200'
+                            ? 'bg-[#f4f3ef] border-[#061266]'
+                            : 'bg-white hover:bg-[#f8f7f4] border-[#eceae4]'
                         }`}
                       >
-                        <div className="text-xs font-extrabold text-[#1e6bb8] uppercase tracking-tight">
-                          Turno: {turnoLabel}
-                        </div>
-                        <div
-                          className={`text-xs mt-1 flex items-center justify-between ${
-                            isSelected
-                              ? 'font-extrabold text-gray-900'
-                              : 'font-semibold text-[#c07a58]'
-                          }`}
-                        >
-                          <span>{g.group.name}</span>
-                          <span className="text-[10px] font-bold text-gray-500">
-                            {g.group.cuatrimestre}° Grado
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[13px] font-semibold text-[#181b20] truncate">
+                            {g.group.name}
+                          </span>
+                          <span className="text-[10px] font-medium text-[#5b6270] uppercase shrink-0">
+                            {turnoLabel}
                           </span>
                         </div>
-                        <div className="text-[11px] font-bold text-gray-700 mt-1.5 leading-snug">
-                          Cap. Mín: {minCap} · Alu. Ins: 0 · Cap. Máx: {maxCap}
+                        <div className="text-[11px] text-[#5b6270] mt-1 tabular-nums">
+                          {g.group.cuatrimestre}° grado · Cap. {minCap}–{maxCap}
                         </div>
-                        <div className="text-[10px] text-gray-600 mt-0.5 truncate">
-                          Mat: <strong>{totalSubjectsCount}</strong> · Aula: <strong>{aulaLabel}</strong>
+                        <div className="text-[11px] text-[#7c8290] mt-0.5 truncate tabular-nums">
+                          Materias: <strong className="text-[#181b20] font-medium">{totalSubjectsCount}</strong> · Aula: <strong className="text-[#181b20] font-medium">{aulaLabel}</strong>
                         </div>
                       </div>
                     );
@@ -1137,52 +1083,55 @@ export default function GruposPage() {
               )}
             </div>
 
-            {/* COLUMNA 3: DETALLE DEL GRUPO O MARCA DE AGUA ACADEMIC MANAGER — Fotos 3, 4 y 5 */}
+            {/* COLUMNA 3: DETALLE DEL GRUPO */}
             <div className="lg:col-span-7 flex flex-col">
               {activeSelectedGroup ? (
                 <div>
-                  <div className="flex items-center justify-between pb-2 mb-3 border-b border-gray-200">
-                    <span className="text-xs font-semibold text-[#3b82f6]">
-                      Información y Materias del Grupo Seleccionado
+                  <div className="flex items-center justify-between pb-2 mb-3 border-b border-[#eceae4]">
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#5b6270]">
+                      Detalle y materias del grupo
                     </span>
                     <button
                       type="button"
                       onClick={() => setSelectedGroupId(null)}
-                      className="text-xs text-gray-400 hover:text-gray-600 cursor-pointer"
+                      className="text-[12px] text-[#5b6270] hover:text-[#181b20] cursor-pointer"
                     >
                       Cerrar detalle
                     </button>
                   </div>
-                  {renderGroupDetailCard(activeSelectedGroup, 0)}
+                  {renderGroupDetailCard(activeSelectedGroup)}
                 </div>
               ) : (
-                <div className="flex-1 flex flex-col items-center justify-center text-center p-8 border border-dashed border-gray-200 rounded-xl bg-gray-50/30 min-h-[380px]">
-                  <p className="text-xl sm:text-2xl font-light text-gray-300 max-w-lg leading-relaxed">
-                    Selecciona un grupo para mostrar la información o bien accede a la{' '}
+                <div className="flex-1 flex flex-col items-center justify-center text-center p-8 border border-dashed border-[#dcd9d0] rounded-[6px] bg-[#f8f7f4]/60 min-h-[380px]">
+                  <p className="text-[15px] text-[#5b6270] max-w-md leading-relaxed">
+                    Selecciona un grupo en la columna izquierda para administrar sus módulos, materias y docentes, o ve directamente a{' '}
                     <Link
                       href="/horarios"
-                      className="text-[#d98c5f] hover:text-[#e67e22] font-normal hover:underline transition-colors"
+                      className="text-[#061266] font-medium hover:underline"
                     >
-                      configuración de grupos por profesor
+                      Horarios
                     </Link>
+                    .
                   </p>
 
-                  <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-                    <button
+                  <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+                    <Button
                       type="button"
+                      size="sm"
                       onClick={() => setIsQuickAddGroupOpen(true)}
-                      className="px-4 py-2 rounded bg-[#007bff] hover:bg-blue-600 text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
                     >
-                      + Agregar nuevo grupo
-                    </button>
+                      <Plus className="w-3.5 h-3.5" />
+                      Nuevo grupo
+                    </Button>
                     {filteredGroups.length > 0 && (
-                      <button
+                      <Button
                         type="button"
+                        variant="outline"
+                        size="sm"
                         onClick={() => setSelectedGroupId(filteredGroups[0].groupId)}
-                        className="px-4 py-2 rounded bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 text-xs font-semibold transition-colors cursor-pointer"
                       >
-                        Ver primer grupo ({filteredGroups[0].group.name})
-                      </button>
+                        Abrir {filteredGroups[0].group.name}
+                      </Button>
                     )}
                   </div>
                 </div>
@@ -1190,23 +1139,23 @@ export default function GruposPage() {
             </div>
           </div>
         ) : (
-          /* MODO OPCIONAL: TODOS LOS GRUPOS DESPLEGADOS EN LISTA COMPLETA */
-          <div className="space-y-6">
+          /* MODO OPCIONAL: TODOS LOS GRUPOS DESPLEGADOS */
+          <div className="space-y-5">
             {filteredGroups.length === 0 ? (
-              <div className="p-12 text-center border border-dashed border-gray-300 rounded-xl">
-                <p className="text-sm text-gray-500 mb-3">
+              <div className="p-10 text-center border border-dashed border-[#dcd9d0] rounded-[6px]">
+                <p className="text-[13px] text-[#5b6270] mb-3">
                   No hay grupos registrados con los filtros actuales.
                 </p>
-                <button
+                <Button
                   type="button"
+                  size="sm"
                   onClick={() => setIsQuickAddGroupOpen(true)}
-                  className="px-4 py-2 rounded bg-[#007bff] text-white text-xs font-bold cursor-pointer"
                 >
                   + Agregar primer grupo
-                </button>
+                </Button>
               </div>
             ) : (
-              filteredGroups.map((g, idx) => renderGroupDetailCard(g, idx))
+              filteredGroups.map(g => renderGroupDetailCard(g))
             )}
           </div>
         )}

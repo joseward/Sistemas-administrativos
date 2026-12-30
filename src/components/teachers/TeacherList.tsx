@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import { useSearchParams } from 'next/navigation';
 import { Button, Badge, LoadingSpinner, Input } from '@/components/ui';
-import { AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { showToast } from '@/components/ui/ToastProvider';
 
 interface Teacher {
   id: string;
@@ -13,7 +14,9 @@ interface Teacher {
   lastName: string;
   email: string;
   phone?: string;
+  cedula?: string;
   contractStatus: 'active' | 'inactive' | 'pending';
+  schedulesPublishedAt?: string | null;
   createdAt: string;
   createdByUser?: {
     firstName: string | null;
@@ -33,20 +36,32 @@ interface TeacherListProps {
   schoolId?: string;
   onEdit?: (teacher: Teacher) => void;
   onDelete?: (teacherId: string) => void;
+  onSelectTeacher?: (teacher: Teacher) => void;
 }
 
-export function TeacherList({ onEdit, onDelete }: TeacherListProps) {
+type StatusTab = 'all' | 'active' | 'inactive' | 'missing_availability';
+
+export function TeacherList({ onEdit, onDelete, onSelectTeacher }: TeacherListProps) {
+  const searchParams = useSearchParams();
+  const filterParam = searchParams.get('filter');
+
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [activeTab, setActiveTab] = useState<StatusTab>(
+    filterParam === 'missing_availability' ? 'missing_availability' : 'all'
+  );
   const [currentPage, setCurrentPage] = useState(1);
   const [pagination, setPagination] = useState<PaginationData | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [availability, setAvailability] = useState<any[]>([]);
 
-  const searchParams = useSearchParams();
-  const filterParam = searchParams.get('filter');
+  useEffect(() => {
+    if (filterParam === 'missing_availability') {
+      setActiveTab('missing_availability');
+    }
+  }, [filterParam]);
 
   useEffect(() => {
     fetchTeachers();
@@ -70,7 +85,7 @@ export function TeacherList({ onEdit, onDelete }: TeacherListProps) {
       const response = await axios.get('/api/teachers', {
         params: {
           page: currentPage,
-          limit: 20,
+          limit: 50,
           t: Date.now(),
         },
       });
@@ -81,14 +96,15 @@ export function TeacherList({ onEdit, onDelete }: TeacherListProps) {
       }
     } catch (err) {
       console.error('Error fetching teachers:', err);
-      setError('No se pudo cargar la lista de maestros. Intenta recargar la página.');
+      setError('No se pudo cargar el padrón de maestros.');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleDelete = async (teacherId: string) => {
-    if (!confirm('¿Estás seguro de que quieres eliminar este maestro?')) {
+  const handleDelete = async (e: React.MouseEvent, teacherId: string) => {
+    e.stopPropagation();
+    if (!confirm('¿Confirmas eliminar a este maestro y su cuenta de acceso?')) {
       return;
     }
 
@@ -104,34 +120,53 @@ export function TeacherList({ onEdit, onDelete }: TeacherListProps) {
       }
 
       setTeachers(teachers.filter(t => t.id !== teacherId));
+      showToast('Maestro eliminado.', 'success');
       if (onDelete) onDelete(teacherId);
     } catch (err: any) {
       setError(err.message || 'Error al eliminar el maestro');
+      showToast(err.message || 'Error al eliminar el maestro', 'error');
     } finally {
       setDeleting(null);
     }
   };
 
-  // Filtrar maestros por búsqueda y estado de disponibilidad
-  const filteredTeachers = teachers.filter(teacher => {
-    const searchLower = searchTerm.toLowerCase();
-    const matchesSearch =
-      teacher.firstName.toLowerCase().includes(searchLower) ||
-      teacher.lastName.toLowerCase().includes(searchLower) ||
-      teacher.email.toLowerCase().includes(searchLower);
+  const availTeacherSet = useMemo(() => {
+    return new Set(
+      availability.filter(a => a.isAvailable !== false).map(a => a.teacherId)
+    );
+  }, [availability]);
 
-    if (!matchesSearch) return false;
+  const tabCounts = useMemo(() => {
+    return {
+      all: teachers.length,
+      active: teachers.filter(t => t.contractStatus === 'active').length,
+      inactive: teachers.filter(t => t.contractStatus !== 'active').length,
+      missing_availability: teachers.filter(
+        t => t.contractStatus !== 'inactive' && !availTeacherSet.has(t.id)
+      ).length,
+    };
+  }, [teachers, availTeacherSet]);
 
-    if (filterParam === 'missing_availability') {
-      if (teacher.contractStatus === 'inactive') return false;
-      const hasAvailability = availability.some(
-        a => a.teacherId === teacher.id && a.isAvailable !== false
-      );
-      if (hasAvailability) return false;
-    }
+  const filteredTeachers = useMemo(() => {
+    const searchLower = searchTerm.trim().toLowerCase();
+    return teachers.filter(teacher => {
+      if (searchLower) {
+        const matches =
+          teacher.firstName.toLowerCase().includes(searchLower) ||
+          teacher.lastName.toLowerCase().includes(searchLower) ||
+          teacher.email.toLowerCase().includes(searchLower);
+        if (!matches) return false;
+      }
 
-    return true;
-  });
+      if (activeTab === 'active' && teacher.contractStatus !== 'active') return false;
+      if (activeTab === 'inactive' && teacher.contractStatus === 'active') return false;
+      if (activeTab === 'missing_availability') {
+        if (teacher.contractStatus === 'inactive') return false;
+        if (availTeacherSet.has(teacher.id)) return false;
+      }
+      return true;
+    });
+  }, [teachers, searchTerm, activeTab, availTeacherSet]);
 
   const getStatusBadge = (status: 'active' | 'inactive' | 'pending') => {
     const variants = {
@@ -154,106 +189,130 @@ export function TeacherList({ onEdit, onDelete }: TeacherListProps) {
   }
 
   return (
-    <div className="space-y-4">
-      {/* Barra de búsqueda y título de filtro */}
-      <div className="w-full">
-        <Input
-          placeholder="Buscar por nombre o email..."
-          value={searchTerm}
-          onChange={e => {
-            setSearchTerm(e.target.value);
-            setCurrentPage(1);
-          }}
-          className="w-full"
-        />
-        {filterParam === 'missing_availability' && (
-          <div className="mt-4 p-3 bg-amber-50 text-amber-800 border-l-4 border-amber-500 font-medium text-sm flex justify-between items-center shadow-sm">
-            <span className="flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0" />
-              Mostrando únicamente maestros activos que aún no han registrado su disponibilidad horaria.
-            </span>
-            <a href="/maestros" className="text-amber-700 hover:text-amber-900 underline">
-              Quitar filtro
-            </a>
-          </div>
-        )}
+    <div className="space-y-3">
+      {/* Pestañas de filtro + buscador en una sola fila */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex items-center gap-1 border-b sm:border-b-0 border-[#e2e0da] overflow-x-auto no-scrollbar">
+          {(
+            [
+              { key: 'all', label: 'Todos' },
+              { key: 'active', label: 'Activos' },
+              { key: 'inactive', label: 'Inactivos / Pend.' },
+              { key: 'missing_availability', label: 'Sin disponibilidad' },
+            ] as Array<{ key: StatusTab; label: string }>
+          ).map(tab => (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setActiveTab(tab.key)}
+              className={cn(
+                'px-3 py-1.5 rounded-[4px] text-xs font-medium whitespace-nowrap transition-colors cursor-pointer',
+                activeTab === tab.key
+                  ? 'bg-[#061266] text-white'
+                  : 'text-[#565b66] hover:bg-[#efede8] hover:text-[#1a1d24]'
+              )}
+            >
+              {tab.label}{' '}
+              <span
+                className={cn(
+                  'ml-1 tabular-nums',
+                  activeTab === tab.key ? 'text-blue-200' : 'text-[#8b909a]'
+                )}
+              >
+                {tabCounts[tab.key]}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        <div className="relative w-full sm:w-64">
+          <Search className="w-3.5 h-3.5 text-[#8b909a] absolute left-2.5 top-1/2 -translate-y-1/2" />
+          <Input
+            placeholder="Buscar docente o correo…"
+            value={searchTerm}
+            onChange={e => {
+              setSearchTerm(e.target.value);
+              setCurrentPage(1);
+            }}
+            className="pl-8 text-xs"
+          />
+        </div>
       </div>
 
-      {/* Mensajes de error */}
       {error && (
-        <div className="p-4 bg-red-50 border border-red-300 rounded-lg text-red-700">
+        <div className="p-3 bg-[#fef2f2] border border-[#fecaca] rounded-[5px] text-xs text-[#991b1b]">
           {error}
         </div>
       )}
 
-      {/* Tabla de maestros */}
-      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden shadow-sm">
+      {/* Tabla densa institucional */}
+      <div className="bg-white rounded-[6px] border border-[#e2e0da] overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-gray-50 border-b border-gray-200">
+          <table className="w-full text-[13px]">
+            <thead className="bg-[#f8f7f4] border-b border-[#e2e0da] text-[11px] font-semibold uppercase tracking-wide text-[#565b66]">
               <tr>
-                <th className="px-4 py-3 text-left font-semibold text-gray-700">Nombre</th>
-                <th className="px-4 py-3 text-left font-semibold text-gray-700">Email</th>
-                <th className="px-4 py-3 text-left font-semibold text-gray-700">Teléfono</th>
-                <th className="px-4 py-3 text-center font-semibold text-gray-700">
-                  Disponibilidad
-                </th>
-                <th className="px-4 py-3 text-center font-semibold text-gray-700">Estado</th>
-                <th className="px-4 py-3 text-center font-semibold text-gray-700">Creado por</th>
-                <th className="px-4 py-3 text-center font-semibold text-gray-700">Acciones</th>
+                <th className="px-4 py-2.5 text-left">Docente</th>
+                <th className="px-4 py-2.5 text-left">Correo</th>
+                <th className="px-4 py-2.5 text-left">Teléfono</th>
+                <th className="px-4 py-2.5 text-left">Disponibilidad</th>
+                <th className="px-4 py-2.5 text-left">Estado</th>
+                <th className="px-4 py-2.5 text-left hidden lg:table-cell">Registrado por</th>
+                <th className="px-4 py-2.5 text-right">Acciones</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-[#efede8]">
               {filteredTeachers.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-6 text-center text-gray-500">
+                  <td colSpan={7} className="px-4 py-8 text-center text-xs text-[#6b7280]">
                     {searchTerm
-                      ? 'No hay maestros que coincidan con tu búsqueda'
-                      : 'No hay maestros registrados'}
+                      ? 'Sin coincidencias para la búsqueda.'
+                      : 'No hay docentes en esta categoría.'}
                   </td>
                 </tr>
               ) : (
                 filteredTeachers.map(teacher => {
-                  const teacherAvailBlocks = availability
-                    .filter(a => a.teacherId === teacher.id && a.isAvailable)
-                    .sort((a, b) => a.dayOfWeek - b.dayOfWeek);
-                  const hasAvail = teacherAvailBlocks.length > 0;
+                  const hasAvail = availTeacherSet.has(teacher.id);
 
                   return (
                     <tr
                       key={teacher.id}
-                      className="border-b border-gray-200 hover:bg-gray-50 transition-colors"
+                      onClick={() => onSelectTeacher?.(teacher)}
+                      className="hover:bg-[#faf9f6] transition-colors cursor-pointer"
                     >
-                      <td className="px-4 py-3 text-gray-900 font-medium">
+                      <td className="px-4 py-2.5 font-medium text-[#1a1d24]">
                         {teacher.firstName} {teacher.lastName}
                       </td>
-                      <td className="px-4 py-3 text-gray-700">{teacher.email}</td>
-                      <td className="px-4 py-3 text-gray-700">{teacher.phone || '—'}</td>
-                      <td className="px-4 py-3 text-center">
+                      <td className="px-4 py-2.5 text-[#565b66]">{teacher.email}</td>
+                      <td className="px-4 py-2.5 text-[#565b66] tabular-nums">
+                        {teacher.phone || '—'}
+                      </td>
+                      <td className="px-4 py-2.5">
                         {hasAvail ? (
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                            Enviada
-                          </span>
+                          <Badge variant="success">Enviada</Badge>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200">
-                            <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
-                            Pendiente
-                          </span>
+                          <Badge variant="warning">Pendiente</Badge>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-center">
-                        {getStatusBadge(teacher.contractStatus)}
-                      </td>
-                      <td className="px-4 py-3 text-center text-sm text-gray-600">
+                      <td className="px-4 py-2.5">{getStatusBadge(teacher.contractStatus)}</td>
+                      <td className="px-4 py-2.5 text-xs text-[#6b7280] hidden lg:table-cell">
                         {teacher.createdByUser
                           ? `${teacher.createdByUser.firstName || ''} ${
                               teacher.createdByUser.lastName || ''
                             }`.trim() || 'Admin'
                           : '—'}
                       </td>
-                      <td className="px-4 py-3 text-center">
-                        <div className="flex gap-2 justify-center items-center">
+                      <td
+                        className="px-4 py-2.5 text-right"
+                        onClick={e => e.stopPropagation()}
+                      >
+                        <div className="flex gap-1.5 justify-end items-center">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => onSelectTeacher?.(teacher)}
+                          >
+                            Expediente
+                          </Button>
                           <Button size="sm" variant="outline" onClick={() => onEdit?.(teacher)}>
                             Editar
                           </Button>
@@ -261,7 +320,7 @@ export function TeacherList({ onEdit, onDelete }: TeacherListProps) {
                             size="sm"
                             variant="danger"
                             isLoading={deleting === teacher.id}
-                            onClick={() => handleDelete(teacher.id)}
+                            onClick={e => handleDelete(e, teacher.id)}
                           >
                             Eliminar
                           </Button>
@@ -276,44 +335,31 @@ export function TeacherList({ onEdit, onDelete }: TeacherListProps) {
         </div>
       </div>
 
-      {/* Paginación */}
+      <p className="text-[11px] text-[#6b7280]">
+        Haz clic en cualquier fila para abrir el expediente completo del docente (disponibilidad, documentos, contrato y horario).
+      </p>
+
       {pagination && pagination.pages > 1 && (
-        <div className="flex items-center justify-between mt-6">
-          <p className="text-sm text-gray-600">
-            Mostrando {filteredTeachers.length} de {pagination.total} maestros
+        <div className="flex items-center justify-between pt-2">
+          <p className="text-xs text-[#6b7280] tabular-nums">
+            Mostrando {filteredTeachers.length} de {pagination.total} docentes
           </p>
-          <div className="flex gap-2">
+          <div className="flex gap-1.5">
             <Button
               size="sm"
               variant="outline"
               disabled={currentPage === 1}
               onClick={() => setCurrentPage(currentPage - 1)}
             >
-              ← Anterior
+              Anterior
             </Button>
-            <div className="flex items-center gap-1">
-              {Array.from({ length: pagination.pages }, (_, i) => i + 1).map(page => (
-                <button
-                  key={page}
-                  onClick={() => setCurrentPage(page)}
-                  className={cn(
-                    'w-8 h-8 rounded border transition-colors',
-                    currentPage === page
-                      ? 'bg-blue-600 text-white border-blue-600'
-                      : 'border-gray-300 text-gray-700 hover:bg-gray-100'
-                  )}
-                >
-                  {page}
-                </button>
-              ))}
-            </div>
             <Button
               size="sm"
               variant="outline"
               disabled={currentPage === pagination.pages}
               onClick={() => setCurrentPage(currentPage + 1)}
             >
-              Siguiente →
+              Siguiente
             </Button>
           </div>
         </div>

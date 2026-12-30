@@ -2,8 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Button } from '@/components/ui';
-import { AlertCircle, CheckCircle2, FileText, Upload, ExternalLink, XCircle, Clock } from 'lucide-react';
+import { AlertCircle, CheckCircle2, FileText, Upload, ExternalLink, Loader2 } from 'lucide-react';
 import { parseDocumentReview } from '@/lib/documentReview';
 
 interface TeacherDocumentUploadProps {
@@ -107,29 +106,29 @@ export function TeacherDocumentUpload({ teacherId }: TeacherDocumentUploadProps)
   const progressPercent = Math.round((uploadedCount / totalCount) * 100);
 
   return (
-    <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 print:hidden">
+    <div className="bg-white p-5 rounded-[6px] border border-[#e2e0da] print:hidden">
       {/* Encabezado y Barra de Progreso del Expediente */}
-      <div className="mb-6 pb-5 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="mb-5 pb-4 border-b border-[#eceae4] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-[#061266]">Expediente del Docente</h2>
-          <p className="text-sm text-gray-500 mt-1">
-            Sube tu documentación escaneada en formato PDF o Word. El área administrativa la recibe al instante.
+          <h2 className="text-[15px] font-semibold text-[#181b20]">Documentación requerida</h2>
+          <p className="text-[12px] text-[#5b6270] mt-0.5">
+            Archivos en formato PDF o Word (máximo 10 MB por documento).
           </p>
         </div>
 
-        <div className="bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 min-w-[220px]">
-          <div className="flex items-center justify-between text-xs font-bold mb-1.5">
-            <span className="text-gray-700">
+        <div className="bg-[#f8f7f4] border border-[#e2e0da] rounded-[5px] px-3.5 py-2.5 min-w-[210px] tabular-nums">
+          <div className="flex items-center justify-between text-[12px] font-medium mb-1.5">
+            <span className="text-[#181b20]">
               {uploadedCount} de {totalCount} entregados
             </span>
-            <span className={uploadedCount === totalCount ? 'text-emerald-600' : 'text-blue-600'}>
+            <span className={uploadedCount === totalCount ? 'text-[#166534]' : 'text-[#061266]'}>
               {progressPercent}%
             </span>
           </div>
-          <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
+          <div className="w-full h-1.5 bg-[#e2e0da] rounded-full overflow-hidden">
             <div
-              className={`h-full rounded-full transition-all duration-500 ${
-                uploadedCount === totalCount ? 'bg-emerald-500' : 'bg-blue-600'
+              className={`h-full rounded-full transition-all duration-300 ${
+                uploadedCount === totalCount ? 'bg-[#166534]' : 'bg-[#061266]'
               }`}
               style={{ width: `${progressPercent}%` }}
             />
@@ -138,113 +137,110 @@ export function TeacherDocumentUpload({ teacherId }: TeacherDocumentUploadProps)
       </div>
 
       {errorMsg && (
-        <div className="mb-4 p-3.5 bg-red-50 border border-red-200 text-red-800 rounded-xl text-sm flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 text-red-600 flex-shrink-0" />
+        <div className="mb-4 px-3.5 py-2.5 bg-[#fef2f2] border border-[#fecaca] text-[#991b1b] rounded-[5px] text-[13px] flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
 
       {successMsg && (
-        <div className="mb-4 p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-sm flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+        <div className="mb-4 px-3.5 py-2.5 bg-[#f0fdf4] border border-[#bbf7d0] text-[#166534] rounded-[5px] text-[13px] flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{successMsg}</span>
         </div>
       )}
 
-      <div className="space-y-3">
+      <div className="divide-y divide-[#eceae4] border border-[#e2e0da] rounded-[5px]">
         {REQUIRED_DOCUMENTS.map(docInfo => {
           const uploadedDoc = documents.find(d => d.type === docInfo.type);
           const review = uploadedDoc ? parseDocumentReview(uploadedDoc.description) : null;
+          const isUploading = uploadingType === docInfo.type;
 
           return (
             <div
               key={docInfo.type}
-              className={`border rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors ${
+              className={`p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${
                 review?.status === 'rejected'
-                  ? 'border-rose-300 bg-rose-50/40'
-                  : review?.status === 'approved'
-                    ? 'border-emerald-300 bg-emerald-50/30'
-                    : uploadedDoc
-                      ? 'border-blue-200/80 bg-blue-50/20'
-                      : 'border-gray-200 bg-gray-50/50 hover:bg-gray-50'
+                  ? 'bg-[#fef2f2]/60'
+                  : 'bg-white hover:bg-[#f8f7f4]'
               }`}
             >
-              <div className="flex-1">
-                <div className="flex flex-wrap items-center gap-2 mb-1">
-                  <FileText
-                    className={`w-4 h-4 shrink-0 ${
-                      review?.status === 'rejected'
-                        ? 'text-rose-600'
-                        : review?.status === 'approved'
-                          ? 'text-emerald-600'
-                          : uploadedDoc
-                            ? 'text-blue-600'
-                            : 'text-gray-400'
-                    }`}
-                  />
-                  <h3 className="font-semibold text-gray-900 text-sm">{docInfo.label}</h3>
+              <div className="flex-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <FileText className="w-4 h-4 shrink-0 text-[#5b6270]" />
+                  <h3 className="font-medium text-[#181b20] text-[13px]">{docInfo.label}</h3>
                   {!uploadedDoc ? (
-                    <span className="bg-amber-100 text-amber-800 text-xs px-2.5 py-0.5 rounded-full font-semibold">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#b45309]">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#b45309]" />
                       Pendiente
                     </span>
                   ) : review?.status === 'approved' ? (
-                    <span className="inline-flex items-center gap-1 bg-emerald-100 text-emerald-800 text-xs px-2.5 py-0.5 rounded-full font-semibold">
-                      <CheckCircle2 className="w-3 h-3" />
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#166534]">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#166534]" />
                       Aprobado
                     </span>
                   ) : review?.status === 'rejected' ? (
-                    <span className="inline-flex items-center gap-1 bg-rose-100 text-rose-800 text-xs px-2.5 py-0.5 rounded-full font-semibold">
-                      <XCircle className="w-3 h-3" />
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#b91c1c]">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#b91c1c]" />
                       Requiere corrección
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 bg-blue-100 text-blue-800 text-xs px-2.5 py-0.5 rounded-full font-semibold">
-                      <Clock className="w-3 h-3" />
-                      Entregado · En revisión
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#061266]">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#061266]" />
+                      En revisión
                     </span>
                   )}
                 </div>
                 {review?.status === 'rejected' && review.note ? (
-                  <p className="text-xs text-rose-700 font-semibold pl-6">
+                  <p className="text-[12px] text-[#b91c1c] font-medium pl-6 mt-1">
                     Observación de Coordinación: {review.note}
                   </p>
                 ) : review?.note ? (
-                  <p className="text-xs text-gray-500 pl-6">Nota: {review.note}</p>
-                ) : (
-                  <p className="text-xs text-gray-500 pl-6">Formato aceptado: PDF, Word.</p>
-                )}
+                  <p className="text-[12px] text-[#5b6270] pl-6 mt-0.5">{review.note}</p>
+                ) : null}
                 {uploadedDoc && (
                   <a
                     href={uploadedDoc.fileUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline mt-1 pl-6"
+                    className="inline-flex items-center gap-1 text-[12px] font-medium text-[#061266] hover:underline mt-1 pl-6"
                   >
                     <ExternalLink className="w-3 h-3" />
-                    Ver documento subido
+                    Ver archivo entregado
                   </a>
                 )}
               </div>
 
-              <div className="flex items-center gap-3 shrink-0">
-                <div className="relative overflow-hidden inline-block">
-                  <Button
-                    variant={uploadedDoc ? 'secondary' : 'primary'}
-                    isLoading={uploadingType === docInfo.type}
-                    className="w-full md:w-auto relative flex items-center gap-1.5 text-xs"
-                    as="span"
-                  >
+              <div className="shrink-0">
+                <label
+                  className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-[5px] text-[12px] font-medium transition-colors cursor-pointer ${
+                    isUploading ? 'opacity-60 pointer-events-none' : ''
+                  } ${
+                    uploadedDoc
+                      ? 'bg-white hover:bg-[#f8f7f4] text-[#181b20] border border-[#cfccc4]'
+                      : 'bg-[#061266] hover:bg-[#0b1d8c] text-white'
+                  }`}
+                >
+                  {isUploading ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
                     <Upload className="w-3.5 h-3.5" />
-                    {uploadedDoc ? 'Sustituir documento' : 'Subir documento'}
-                  </Button>
+                  )}
+                  <span>
+                    {isUploading
+                      ? 'Subiendo...'
+                      : uploadedDoc
+                        ? 'Sustituir'
+                        : 'Subir archivo'}
+                  </span>
                   <input
                     type="file"
                     accept={docInfo.accepted}
                     onChange={e => handleUpload(e, docInfo)}
-                    disabled={uploadingType === docInfo.type}
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                    disabled={isUploading}
+                    className="sr-only"
                   />
-                </div>
+                </label>
               </div>
             </div>
           );

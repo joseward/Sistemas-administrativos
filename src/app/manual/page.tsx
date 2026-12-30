@@ -3,17 +3,16 @@
 import React, { useState, useMemo, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { Button } from '@/components/ui';
 import {
-  BookOpen,
   Users,
   Calendar,
   GraduationCap,
   Link2,
   FileSignature,
   FolderOpen,
-  CheckSquare,
   Shield,
-  Sparkles,
   Printer,
   Search,
   ChevronLeft,
@@ -553,112 +552,75 @@ function ManualContent() {
   }, []);
 
   return (
-    <div className="min-h-screen print:min-h-0 bg-[#f4f6f8] print:bg-white font-sans pb-16 print:pb-0">
-      {/* Barra superior exclusiva si viene desde el Portal Docente */}
+    <div className="max-w-[1180px] mx-auto px-5 sm:px-7 py-5 print:p-0 print:max-w-none print:bg-white">
       {isFromDocentePortal && (
-        <div className="bg-gradient-to-r from-[#061266] to-[#1877f2] text-white shadow-sm print:hidden">
-          <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
-            <span className="font-bold text-sm flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-[#fdb515]" />
-              Centro de Ayuda — Portal del Docente
-            </span>
-            <Link
-              href="/portal-docente"
-              className="inline-flex items-center gap-1.5 bg-white/15 hover:bg-white/25 px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors"
-            >
-              <ChevronLeft className="w-4 h-4" />
-              Volver a mi Portal Docente
-            </Link>
-          </div>
+        <div className="mb-4 print:hidden">
+          <Link
+            href="/portal-docente"
+            className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#061266] hover:underline"
+          >
+            <ChevronLeft className="w-3.5 h-3.5" />
+            Volver al Portal Docente
+          </Link>
         </div>
       )}
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 print:p-0 print:max-w-none">
-        {/* =================================================================== */}
-        {/* CABECERA INTERACTIVA EN PANTALLA (SE OCULTA AL IMPRIMIR)            */}
-        {/* =================================================================== */}
-        <div className="bg-white rounded-3xl shadow-sm border border-gray-200/80 p-6 sm:p-8 mb-8 print:hidden">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div className="space-y-2 max-w-2xl">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-[#061266] text-xs font-extrabold uppercase tracking-wider border border-blue-200">
-                <BookOpen className="w-3.5 h-3.5" />
-                Documentación Oficial Actualizada
-              </div>
-              <h1 className="text-3xl sm:text-4xl font-black text-[#061266] tracking-tight">
-                Manual de Usuario de la Plataforma
-              </h1>
-              <p className="text-gray-600 text-sm sm:text-base leading-relaxed">
-                Guía práctica paso a paso actualizada con el nuevo diseño por columnas de Configuración de Grupos, Asignación Inteligente de Horarios y Portal del Docente.
-              </p>
-            </div>
+      {/* Cabecera en pantalla */}
+      <div className="print:hidden">
+        <PageHeader
+          section={isFromDocentePortal ? 'Portal docente' : 'Sistema'}
+          title="Manual de usuario"
+          subtitle="Guía operativa de control escolar para personal administrativo y docentes."
+          actions={
+            <Button size="sm" onClick={() => window.print()}>
+              <Printer className="w-3.5 h-3.5" />
+              {activeManual === 'admin' ? 'Imprimir manual admin' : 'Imprimir guía docente'}
+            </Button>
+          }
+        />
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
-              {!isFromDocentePortal && (
-                <Link
-                  href="/"
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold transition-colors"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                  Ir al Panel Principal
-                </Link>
-              )}
+        <div className="bg-white rounded-[6px] border border-[#e2e0da] p-3.5 mb-6 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+          <div className="inline-flex p-0.5 rounded-[5px] bg-[#f8f7f4] border border-[#dcd9d0]">
+            {!isFromDocentePortal && (
               <button
-                onClick={() => window.print()}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
-              >
-                <Printer className="w-4 h-4" />
-                {activeManual === 'admin'
-                  ? 'Imprimir / PDF Manual Administrador'
-                  : 'Imprimir / PDF Manual Docente'}
-              </button>
-            </div>
-          </div>
-
-          {/* Selector de Manual (Administrador vs Docente) y Buscador */}
-          <div className="mt-6 pt-6 border-t border-gray-100 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-            <div className="inline-flex p-1.5 rounded-2xl bg-gray-100 border border-gray-200/80">
-              {!isFromDocentePortal && (
-                <button
-                  onClick={() => setActiveManual('admin')}
-                  className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
-                    activeManual === 'admin'
-                      ? 'bg-[#061266] text-white shadow-xs'
-                      : 'text-gray-600 hover:text-gray-900'
-                  }`}
-                >
-                  <Shield className="w-4 h-4" />
-                  1. Manual del Administrador (Completo)
-                </button>
-              )}
-              <button
-                onClick={() => setActiveManual('docente')}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
-                  activeManual === 'docente'
-                    ? 'bg-emerald-600 text-white shadow-xs'
-                    : 'text-gray-600 hover:text-gray-900'
+                onClick={() => setActiveManual('admin')}
+                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-[4px] text-[12px] font-medium transition-colors cursor-pointer ${
+                  activeManual === 'admin'
+                    ? 'bg-[#061266] text-white'
+                    : 'text-[#5b6270] hover:text-[#181b20]'
                 }`}
               >
-                <UserCheck className="w-4 h-4" />
-                {isFromDocentePortal
-                  ? 'Guía Rápida del Portal Docente'
-                  : '2. Manual del Docente (Versión Corta)'}
+                <Shield className="w-3.5 h-3.5" />
+                Manual del administrador
               </button>
-            </div>
-
-            {activeManual === 'admin' && (
-              <div className="relative flex-1 max-w-md">
-                <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={e => setSearchQuery(e.target.value)}
-                  placeholder="Buscar función (ej. Grados, Incluir, Tutor, Disponibilidad, Excel)..."
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-gray-50 border border-gray-200 text-xs focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none"
-                />
-              </div>
             )}
+            <button
+              onClick={() => setActiveManual('docente')}
+              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-[4px] text-[12px] font-medium transition-colors cursor-pointer ${
+                activeManual === 'docente'
+                  ? 'bg-[#061266] text-white'
+                  : 'text-[#5b6270] hover:text-[#181b20]'
+              }`}
+            >
+              <UserCheck className="w-3.5 h-3.5" />
+              {isFromDocentePortal ? 'Guía del portal docente' : 'Manual del docente'}
+            </button>
           </div>
+
+          {activeManual === 'admin' && (
+            <div className="relative flex-1 max-w-md">
+              <Search className="w-3.5 h-3.5 text-[#7c8290] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                placeholder="Buscar tema (grados, disponibilidad, contratos, Excel)..."
+                className="w-full pl-8 pr-3 py-1.5 rounded-[5px] bg-white border border-[#cfccc4] text-[12px] focus:border-[#061266] outline-none"
+              />
+            </div>
+          )}
         </div>
+      </div>
 
         {/* =================================================================== */}
         {/* MEMBRETE OFICIAL EXCLUSIVO PARA IMPRESIÓN / PDF                     */}
@@ -703,7 +665,7 @@ function ManualContent() {
             style={{ WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}
           >
             {/* MAPA DE 5 PASOS PARA PRINCIPIANTES */}
-            <div className="bg-gradient-to-br from-[#061266] to-blue-950 text-white rounded-3xl p-6 sm:p-8 shadow-md avoid-break">
+            <div className="bg-[#061266] text-white rounded-[6px] p-5 sm:p-6 avoid-break">
               <div className="flex items-center gap-2 text-[#fdb515] text-xs font-black uppercase tracking-widest mb-2">
                 <PlayCircle className="w-4 h-4" />
                 ¿Por dónde empiezo al iniciar un ciclo o cuatrimestre?
@@ -766,7 +728,7 @@ function ManualContent() {
                 return (
                   <div
                     key={mod.id}
-                    className="bg-white rounded-3xl shadow-xs border border-gray-200/90 overflow-hidden avoid-break"
+                    className="bg-white rounded-[6px] border border-[#e2e0da] overflow-hidden avoid-break"
                   >
                     {/* Cabecera del Módulo */}
                     <div className="px-6 py-5 border-b border-gray-100 flex flex-wrap items-center justify-between gap-4 bg-gray-50/70">
@@ -877,46 +839,45 @@ function ManualContent() {
               })}
             </div>
 
-            {/* SECCIÓN ESPECIAL: MANUAL DEL COPILOTO IA GEMINI */}
-            <div className="bg-white rounded-3xl shadow-xs border border-blue-200 overflow-hidden avoid-break">
-              <div className="bg-gradient-to-r from-[#061266] to-blue-900 text-white px-6 py-5 flex items-center justify-between">
-                <div className="flex items-center gap-3.5">
-                  <div className="w-11 h-11 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center">
-                    <Sparkles className="w-6 h-6 text-[#fdb515]" />
+            {/* SECCIÓN ESPECIAL: AYUDA DEL SISTEMA */}
+            <div className="bg-white rounded-[6px] border border-[#e2e0da] overflow-hidden avoid-break">
+              <div className="bg-[#061266] text-white px-5 py-4 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-[5px] bg-white/10 border border-white/15 flex items-center justify-center">
+                    <HelpCircle className="w-5 h-5 text-[#fdb515]" />
                   </div>
                   <div>
-                    <span className="text-[11px] font-black uppercase tracking-widest text-[#fdb515]">
-                      Inteligencia Artificial Integrada
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#fdb515]">
+                      Consulta interna (solo administradores)
                     </span>
-                    <h3 className="text-lg sm:text-xl font-black">
-                      Cómo usar el Copiloto IA (Gemini)
+                    <h3 className="text-[16px] font-semibold">
+                      Ayuda del sistema
                     </h3>
                   </div>
                 </div>
               </div>
 
-              <div className="p-6 space-y-5">
-                <p className="text-xs sm:text-sm text-gray-700 leading-relaxed">
-                  En la esquina inferior derecha del panel de Administrador encontrarás el botón redondo azul con el icono de robot. Al abrirlo, puedes desplazarte cómodamente con la rueda del mouse en respuestas largas y conversar con la IA conectada <strong>en tiempo real a la base de datos de la escuela</strong>.
+              <div className="p-5 space-y-4">
+                <p className="text-[13px] text-[#3a3f4b] leading-relaxed">
+                  En la parte inferior de la barra lateral izquierda encontrarás el botón <strong>Ayuda</strong>. Desde ahí puedes consultar información actual del ciclo escolar (materias pendientes, docentes sin disponibilidad, expedientes incompletos) o preguntar cómo operar cualquier sección.
                 </p>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {AI_PROMPT_EXAMPLES.map((group, gIdx) => (
                     <div
                       key={gIdx}
-                      className="rounded-2xl border border-gray-200 p-4 bg-gray-50/60"
+                      className="rounded-[5px] border border-[#e2e0da] p-4 bg-[#f8f7f4]"
                     >
-                      <h4 className="text-xs font-black uppercase tracking-wider text-[#061266] mb-3">
+                      <h4 className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#061266] mb-2.5">
                         {group.category}
                       </h4>
-                      <ul className="space-y-2">
+                      <ul className="space-y-1.5">
                         {group.examples.map((ex, eIdx) => (
                           <li
                             key={eIdx}
-                            className="text-xs bg-white border border-gray-200 rounded-xl px-3 py-2 font-semibold text-gray-800 flex items-center gap-2"
+                            className="text-[12px] bg-white border border-[#e2e0da] rounded-[4px] px-3 py-2 text-[#181b20]"
                           >
-                            <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                            <span>&ldquo;{ex}&rdquo;</span>
+                            &ldquo;{ex}&rdquo;
                           </li>
                         ))}
                       </ul>
@@ -937,7 +898,7 @@ function ManualContent() {
             style={{ WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}
           >
             {/* Introducción rápida para el maestro */}
-            <div className="bg-gradient-to-r from-[#061266] to-[#1877f2] text-white rounded-3xl p-6 sm:p-8 shadow-sm avoid-break">
+            <div className="bg-[#061266] text-white rounded-[6px] p-5 sm:p-6 avoid-break">
               <span className="inline-block text-[11px] font-black uppercase tracking-widest px-3 py-1 rounded-full bg-[#fdb515] text-[#061266] mb-3">
                 Guía Oficial en 4 Pasos
               </span>
@@ -956,7 +917,7 @@ function ManualContent() {
                 return (
                   <div
                     key={idx}
-                    className="bg-white rounded-3xl shadow-xs border border-gray-200 overflow-hidden avoid-break"
+                    className="bg-white rounded-[6px] border border-[#e2e0da] overflow-hidden avoid-break"
                   >
                     <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-4 bg-gray-50/70">
                       <div
@@ -1004,7 +965,7 @@ function ManualContent() {
             </div>
 
             {/* Resumen de Dudas Frecuentes y Seguridad del Maestro */}
-            <div className="bg-white rounded-3xl border border-gray-200 p-6 avoid-break">
+            <div className="bg-white rounded-[6px] border border-[#e2e0da] p-5 avoid-break">
               <h3 className="text-base font-black text-[#061266] mb-4 flex items-center gap-2">
                 <Lock className="w-5 h-5 text-blue-600" />
                 Preguntas Frecuentes y Seguridad de tu Cuenta
@@ -1039,8 +1000,7 @@ function ManualContent() {
           </div>
         )}
       </div>
-    </div>
-  );
+    );
 }
 
 export default function ManualPage() {

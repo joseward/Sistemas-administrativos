@@ -24,8 +24,23 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const teacherId = searchParams.get('teacherId');
   const academicYear = searchParams.get('academicYear') || undefined;
+  const summary = searchParams.get('summary');
 
   try {
+    if (summary === 'all') {
+      const allContracts = await prisma.contract.findMany({
+        where: academicYear ? { academicYear } : undefined,
+        select: {
+          teacherId: true,
+          academicYear: true,
+          isSigned: true,
+          signedDate: true,
+        },
+        orderBy: { updatedAt: 'desc' },
+      });
+      return NextResponse.json({ success: true, data: allContracts });
+    }
+
     if (teacherId) {
       // Buscar contrato del maestro para el ciclo especificado
       let contract = await prisma.contract.findFirst({

@@ -2,6 +2,18 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --surface-page: #f6f5f2;
+  --surface-card: #ffffff;
+  --surface-muted: #efede8;
+  --border-subtle: #e2e0da;
+  --border-strong: #cfccc4;
+  --ink-primary: #1a1d24;
+  --ink-secondary: #565b66;
+  --brand-navy: #061266;
+  --brand-gold: #fdb515;
+}
+
 * {
   @apply box-border;
 }
@@ -11,38 +23,34 @@ html {
 }
 
 body {
-  @apply bg-gray-50 text-gray-900;
+  background-color: var(--surface-page);
+  color: var(--ink-primary);
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Estilos para impresión */
-@media print {
-  body {
-    @apply bg-white;
-  }
-
-  .no-print {
-    @apply hidden;
-  }
-
-  .print-only {
-    @apply block;
-  }
+table {
+  font-variant-numeric: tabular-nums;
 }
 
-.print-only {
-  @apply hidden;
+.font-serif-doc {
+  font-family: var(--font-serif-doc), Georgia, 'Times New Roman', serif;
 }
 
-/* Estilos de la aplicación */
-.sidebar {
-  @apply h-screen bg-gray-900 text-white fixed left-0 top-0 w-64;
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
-.main-content {
-  @apply ml-64 p-8;
+/* Scrollbar discreto */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
-/* Diseño A4 para impresión de contratos y asistencia */
+/* Estilos para impresión institucional A4 */
 @media print {
   @page {
     size: A4;
@@ -50,8 +58,17 @@ body {
   }
 
   body {
+    background-color: #ffffff !important;
     margin: 0;
     padding: 1cm;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
   }
 
   .page-break {
@@ -63,4 +80,8 @@ body {
     page-break-inside: avoid;
     break-inside: avoid;
   }
+}
+
+.print-only {
+  @apply hidden;
 }

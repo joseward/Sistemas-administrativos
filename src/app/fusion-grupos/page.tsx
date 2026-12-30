@@ -3,8 +3,8 @@
 import React, { useState, useMemo, useCallback } from 'react';
 import { useCurriculum } from '@/context/CurriculumContext';
 import { Button } from '@/components/ui/Button';
-import Link from 'next/link';
-import { Link2, ArrowLeft, Sparkles, CheckCircle2, Layers } from 'lucide-react';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { Link2, CheckCircle2, Search } from 'lucide-react';
 import { showToast } from '@/components/ui/ToastProvider';
 
 export default function FusionGruposPage() {
@@ -235,198 +235,196 @@ export default function FusionGruposPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50/50 p-6">
-      <div className="max-w-6xl mx-auto space-y-8">
-        
-        {/* Botón de regreso */}
-        <Link href="/" className="inline-flex items-center text-sm font-medium text-blue-600 hover:text-blue-800 transition-colors">
-          <ArrowLeft className="w-4 h-4 mr-2" /> Regresar al inicio
-        </Link>
+    <div className="max-w-[1380px] mx-auto px-5 sm:px-7 py-5 space-y-5">
+      <PageHeader
+        section="Planeación"
+        title="Fusión de grupos"
+        subtitle="Agrupa materias compartidas entre distintas carreras para asignar un mismo docente, horario y aula."
+      />
 
-        <div>
-          <h1 className="text-3xl font-extrabold text-[#061266] mb-2 tracking-tight flex items-center gap-3">
-            <Link2 className="w-8 h-8 text-orange-500" />
-            Fusión de Grupos
-          </h1>
-          <p className="text-gray-600">
-            Une materias de diferentes carreras o grupos para que compartan el mismo maestro, aula y horario de forma sincronizada.
-          </p>
+      {/* COINCIDENCIAS DETECTADAS EN TABLA COMPACTA */}
+      <div className="bg-white rounded-[6px] border border-[#e2e0da] overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#eceae4] bg-[#f8f7f4] flex items-center justify-between">
+          <div>
+            <h2 className="text-[13px] font-semibold text-[#181b20]">
+              Coincidencias detectadas ({fusionSuggestions.length})
+            </h2>
+            <p className="text-[12px] text-[#5b6270]">
+              Materias con el mismo nombre y módulo en dos o más grupos aún sin fusionar.
+            </p>
+          </div>
         </div>
 
-        {/* SUGERENCIAS AUTOMÁTICAS DE FUSIÓN */}
-        <div className="bg-gradient-to-r from-indigo-50/90 via-white to-orange-50/60 p-6 rounded-2xl shadow-sm border border-indigo-100">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
-                <Sparkles className="w-5 h-5" />
-              </div>
-              <div>
-                <h2 className="text-lg font-bold text-gray-900">
-                  Sugerencias Automáticas de Fusión ({fusionSuggestions.length})
-                </h2>
-                <p className="text-xs text-gray-500">
-                  Detectamos materias con el mismo nombre y módulo en diferentes grupos que puedes fusionar con 1 solo clic.
-                </p>
-              </div>
-            </div>
+        {fusionSuggestions.length === 0 ? (
+          <div className="px-4 py-4 flex items-center gap-2.5 text-[13px] text-[#5b6270]">
+            <CheckCircle2 className="w-4 h-4 text-[#166534] shrink-0" />
+            <span>No hay materias repetidas pendientes de fusionar entre grupos.</span>
           </div>
-
-          {fusionSuggestions.length === 0 ? (
-            <div className="bg-white/80 rounded-xl p-4 border border-gray-100 flex items-center gap-3 text-sm text-gray-600">
-              <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
-              <span>No hay materias repetidas pendientes de fusionar entre grupos en este momento.</span>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {fusionSuggestions.map(suggestion => {
-                const isFusingThis = fusingSuggestionKey === suggestion.key;
-                return (
-                  <div
-                    key={suggestion.key}
-                    className="bg-white rounded-xl p-4 border border-indigo-100 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-3"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-2">
-                        <span className="font-bold text-gray-900 text-sm">
-                          {suggestion.subjectName}
-                        </span>
-                        <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 shrink-0">
-                          Módulo {suggestion.modulo}
-                        </span>
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {suggestion.items.map(item => (
-                          <span
-                            key={item.uniqueId}
-                            className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg bg-gray-50 text-gray-700 border border-gray-200 font-medium"
-                          >
-                            <Layers className="w-3 h-3 text-blue-600" />
-                            <strong className="text-blue-700">{item.groupName}</strong>
-                            <span className="text-gray-400">({item.careerName})</span>
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between pt-2 border-t border-gray-100">
-                      <span className="text-xs text-gray-400">
-                        {suggestion.items.length} grupos coinciden
-                      </span>
-                      <button
-                        onClick={() => handleQuickFuse(suggestion.key, suggestion.items)}
-                        disabled={isFusingThis}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
-                      >
-                        <Link2 className="w-3.5 h-3.5" />
-                        {isFusingThis ? 'Fusionando...' : `Fusionar (${suggestion.items.length} grupos)`}
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-            <h2 className="text-xl font-bold text-gray-800">Todas las Materias de Plantillas</h2>
-            <div className="flex items-center gap-4 flex-wrap">
-              <input 
-                type="text" 
-                placeholder="Buscar por materia, carrera, grupo o maestro..."
-                value={searchTerm}
-                onChange={e => setSearchTerm(e.target.value)}
-                className="px-4 py-2 border rounded-lg text-sm w-80 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-              <Button 
-                onClick={handleFuse} 
-                disabled={selectedToFuse.length < 2 || isSubmitting}
-                className="bg-[#f97316] hover:bg-orange-600 text-white"
-              >
-                {isSubmitting ? 'Fusionando...' : `Fusionar Seleccionadas (${selectedToFuse.length})`}
-              </Button>
-            </div>
-          </div>
-
+        ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm text-left">
-              <thead className="bg-gray-50 text-gray-500 border-b border-gray-200">
+            <table className="w-full text-[13px] text-left">
+              <thead className="bg-white text-[11px] uppercase tracking-[0.04em] text-[#5b6270] border-b border-[#eceae4]">
                 <tr>
-                  <th className="px-5 py-3 font-semibold w-10"></th>
-                  <th className="px-5 py-3 font-semibold">Asignatura</th>
-                  <th className="px-5 py-3 font-semibold">Carrera</th>
-                  <th className="px-5 py-3 font-semibold">Grupo</th>
-                  <th className="px-5 py-3 font-semibold">Docente</th>
-                  <th className="px-5 py-3 font-semibold">Estado de Fusión</th>
+                  <th className="px-4 py-2 font-semibold">Materia</th>
+                  <th className="px-4 py-2 font-semibold w-28">Módulo</th>
+                  <th className="px-4 py-2 font-semibold">Grupos involucrados</th>
+                  <th className="px-4 py-2 font-semibold text-right w-40">Acción</th>
                 </tr>
               </thead>
-              <tbody>
-                {filteredSubjects.map(item => {
-                  const isSelected = selectedToFuse.includes(item.uniqueId);
-                  const isFused = !!item.fusionGroupId;
-
+              <tbody className="divide-y divide-[#eceae4]">
+                {fusionSuggestions.map(suggestion => {
+                  const isFusingThis = fusingSuggestionKey === suggestion.key;
                   return (
-                    <tr 
-                      key={item.uniqueId} 
-                      className={`border-b border-gray-50 transition-colors ${isSelected ? 'bg-orange-50' : 'hover:bg-gray-50'}`}
-                    >
-                      <td className="px-5 py-3 text-center">
-                        <input 
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => handleToggleSelect(item.uniqueId)}
-                          className="w-4 h-4 rounded border-gray-300 text-orange-500 focus:ring-orange-500 cursor-pointer"
-                        />
+                    <tr key={suggestion.key} className="hover:bg-[#f8f7f4]">
+                      <td className="px-4 py-2.5 font-medium text-[#181b20]">
+                        {suggestion.subjectName}
                       </td>
-                      <td className="px-5 py-3 font-medium text-gray-900">
-                        {item.subjectName}
+                      <td className="px-4 py-2.5 text-[#5b6270] tabular-nums">
+                        Módulo {suggestion.modulo}
                       </td>
-                      <td className="px-5 py-3 text-gray-600">
-                        {item.careerName}
-                      </td>
-                      <td className="px-5 py-3">
-                        <span className="font-semibold text-blue-600">{item.groupName}</span>
-                        <span className="text-xs text-gray-500 ml-2">(Cuatri {item.cuatrimestre}, Mód {item.modulo})</span>
-                      </td>
-                      <td className="px-5 py-3 text-gray-600 uppercase">
-                        {item.teacherName ? (
-                          <span className="font-semibold text-gray-800">{item.teacherName}</span>
-                        ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-amber-50 text-amber-600 border border-amber-200">Pendiente</span>
-                        )}
-                      </td>
-                      <td className="px-5 py-3">
-                        {isFused ? (
-                          <div className="flex flex-col gap-1">
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-orange-100 text-orange-800 text-xs font-semibold w-fit">
-                              <Link2 className="w-3.5 h-3.5 text-orange-600" />
-                              Fusionada
-                            </span>
-                            <button 
-                              onClick={() => handleUnfuse(item.fusionGroupId)}
-                              className="text-[10px] text-gray-400 hover:text-red-500 transition-colors underline w-fit text-left"
+                      <td className="px-4 py-2.5">
+                        <div className="flex flex-wrap gap-1.5">
+                          {suggestion.items.map(item => (
+                            <span
+                              key={item.uniqueId}
+                              className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-[4px] bg-[#f8f7f4] text-[#181b20] border border-[#dcd9d0]"
                             >
-                              Separar
-                            </button>
-                          </div>
-                        ) : (
-                          <span className="text-gray-400 text-xs">Independiente</span>
-                        )}
+                              <strong className="font-semibold text-[#061266]">{item.groupName}</strong>
+                              <span className="text-[#5b6270]">· {item.careerName}</span>
+                            </span>
+                          ))}
+                        </div>
+                      </td>
+                      <td className="px-4 py-2.5 text-right">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleQuickFuse(suggestion.key, suggestion.items)}
+                          disabled={isFusingThis}
+                        >
+                          <Link2 className="w-3.5 h-3.5" />
+                          {isFusingThis ? 'Fusionando...' : `Fusionar (${suggestion.items.length})`}
+                        </Button>
                       </td>
                     </tr>
                   );
                 })}
-                {filteredSubjects.length === 0 && (
-                  <tr>
-                    <td colSpan={6} className="px-5 py-8 text-center text-gray-500">
-                      No se encontraron materias que coincidan con la búsqueda.
-                    </td>
-                  </tr>
-                )}
               </tbody>
             </table>
           </div>
+        )}
+      </div>
+
+      {/* TABLA MANUAL DE TODAS LAS MATERIAS */}
+      <div className="bg-white rounded-[6px] border border-[#e2e0da] overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#eceae4] bg-[#f8f7f4] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+          <h2 className="text-[13px] font-semibold text-[#181b20]">
+            Todas las materias en plantillas ({filteredSubjects.length})
+          </h2>
+          <div className="flex items-center gap-2.5 flex-wrap w-full sm:w-auto">
+            <div className="relative flex-1 sm:flex-initial">
+              <Search className="w-3.5 h-3.5 text-[#7c8290] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Buscar por materia, carrera, grupo o docente..."
+                value={searchTerm}
+                onChange={e => setSearchTerm(e.target.value)}
+                className="pl-8 pr-3 py-1.5 border border-[#cfccc4] rounded-[5px] text-[12px] bg-white w-full sm:w-72 focus:outline-none focus:border-[#061266]"
+              />
+            </div>
+            <Button
+              size="sm"
+              onClick={handleFuse}
+              disabled={selectedToFuse.length < 2 || isSubmitting}
+            >
+              <Link2 className="w-3.5 h-3.5" />
+              {isSubmitting ? 'Fusionando...' : `Fusionar seleccionadas (${selectedToFuse.length})`}
+            </Button>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-[13px] text-left">
+            <thead className="bg-white text-[11px] uppercase tracking-[0.04em] text-[#5b6270] border-b border-[#eceae4]">
+              <tr>
+                <th className="px-4 py-2.5 font-semibold w-10"></th>
+                <th className="px-4 py-2.5 font-semibold">Asignatura</th>
+                <th className="px-4 py-2.5 font-semibold">Carrera</th>
+                <th className="px-4 py-2.5 font-semibold">Grupo</th>
+                <th className="px-4 py-2.5 font-semibold">Docente</th>
+                <th className="px-4 py-2.5 font-semibold">Estado</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#eceae4]">
+              {filteredSubjects.map(item => {
+                const isSelected = selectedToFuse.includes(item.uniqueId);
+                const isFused = !!item.fusionGroupId;
+
+                return (
+                  <tr
+                    key={item.uniqueId}
+                    className={`transition-colors ${isSelected ? 'bg-[#f4f3ef]' : 'hover:bg-[#f8f7f4]'}`}
+                  >
+                    <td className="px-4 py-2.5 text-center">
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => handleToggleSelect(item.uniqueId)}
+                        className="w-4 h-4 rounded-[3px] border-[#cfccc4] text-[#061266] focus:ring-[#061266] cursor-pointer"
+                      />
+                    </td>
+                    <td className="px-4 py-2.5 font-medium text-[#181b20]">
+                      {item.subjectName}
+                    </td>
+                    <td className="px-4 py-2.5 text-[#5b6270]">
+                      {item.careerName}
+                    </td>
+                    <td className="px-4 py-2.5 tabular-nums">
+                      <span className="font-semibold text-[#061266]">{item.groupName}</span>
+                      <span className="text-[11px] text-[#7c8290] ml-1.5">
+                        ({item.cuatrimestre}° · Mód {item.modulo})
+                      </span>
+                    </td>
+                    <td className="px-4 py-2.5 text-[#181b20]">
+                      {item.teacherName ? (
+                        <span className="font-medium uppercase text-[12px]">{item.teacherName}</span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 text-[12px] text-[#b45309]">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#b45309]" />
+                          Sin docente
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-2.5">
+                      {isFused ? (
+                        <div className="flex items-center gap-2.5">
+                          <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#061266]">
+                            <Link2 className="w-3.5 h-3.5" />
+                            Fusionada
+                          </span>
+                          <button
+                            onClick={() => handleUnfuse(item.fusionGroupId)}
+                            className="text-[11px] text-[#7c8290] hover:text-[#b91c1c] underline cursor-pointer"
+                          >
+                            Separar
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-[#7c8290] text-[12px]">Independiente</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+              {filteredSubjects.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="px-4 py-8 text-center text-[#5b6270]">
+                    No se encontraron materias que coincidan con la búsqueda.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>

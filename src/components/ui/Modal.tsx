@@ -47,39 +47,39 @@ export function Modal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      {/* Backdrop */}
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
-        className="fixed inset-0 bg-black bg-opacity-50 transition-opacity"
+        className="fixed inset-0 bg-[#0e1326]/45 transition-opacity"
         onClick={onClose}
       />
 
-      {/* Modal */}
       <div
         className={cn(
-          'relative bg-white rounded-lg shadow-xl max-h-[90vh] overflow-y-auto',
+          'relative bg-white rounded-[6px] border border-[#dcd9d0] shadow-lg max-h-[90vh] flex flex-col overflow-hidden',
           sizeStyles[size]
         )}
       >
-        {/* Header */}
         {title && (
-          <div className="flex items-center justify-between border-b p-4">
-            <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
+          <div className="flex items-center justify-between border-b border-[#e8e6e0] px-5 py-3.5 shrink-0">
+            <h2 className="text-base font-semibold text-[#1a1d24]">{title}</h2>
             <button
+              type="button"
               onClick={onClose}
-              className="text-gray-400 hover:text-gray-600 transition-colors"
+              className="text-[#6b7280] hover:text-[#1a1d24] p-1 rounded-[4px] hover:bg-[#f6f5f2] transition-colors cursor-pointer"
               aria-label="Cerrar"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
         )}
 
-        {/* Body */}
-        <div className="p-4">{children}</div>
+        <div className="p-5 overflow-y-auto flex-1">{children}</div>
 
-        {/* Footer */}
-        {footer && <div className="border-t p-4 bg-gray-50">{footer}</div>}
+        {footer && (
+          <div className="border-t border-[#e8e6e0] px-5 py-3 bg-[#f8f7f4] shrink-0">
+            {footer}
+          </div>
+        )}
       </div>
     </div>
   );

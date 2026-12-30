@@ -1,21 +1,19 @@
 'use client';
 
 import React, { useState, useMemo, useEffect, Suspense } from 'react';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Button, Modal } from '@/components/ui';
-import { 
-  Calendar, 
-  Table as TableIcon, 
-  UserCheck, 
-  X, 
-  Send, 
-  MapPin, 
-  CalendarX2, 
-  Link2, 
-  AlertCircle, 
-  Sparkles, 
-  ArrowLeft,
+import { PageHeader } from '@/components/layout/PageHeader';
+import {
+  Calendar,
+  Table as TableIcon,
+  UserCheck,
+  X,
+  Send,
+  MapPin,
+  CalendarX2,
+  Link2,
+  AlertCircle,
   GraduationCap,
   Settings2,
 } from 'lucide-react';
@@ -617,197 +615,166 @@ function HorariosContent() {
 
   return (
     <>
-    <div className="min-h-screen bg-transparent p-6 print:hidden">
-      <div className="max-w-7xl mx-auto">
-        {/* Botón Regresar */}
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-800 font-medium mb-6 transition-colors group"
-        >
-          <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-          Regresar al inicio
-        </Link>
+    <div className="max-w-[1380px] mx-auto px-5 sm:px-7 py-5 print:hidden">
+      <PageHeader
+        section="Planeación"
+        title="Horarios"
+        subtitle="Asignación de carga académica por grupo, día, horario y aula con verificación de empalmes."
+        actions={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsClassroomsModalOpen(true)}
+              title="Administrar catálogo de aulas sin salir de Horarios"
+            >
+              <Settings2 className="w-3.5 h-3.5" />
+              Aulas ({classrooms.length})
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => handlePublishSchedules()}
+            >
+              <Send className="w-3.5 h-3.5" />
+              {filterTeacher
+                ? publishSummary.selectedTeacherPublished
+                  ? 'Validar envío (docente)'
+                  : 'Validar y enviar a docente'
+                : publishSummary.pendingCount > 0
+                  ? `Validar y enviar (${publishSummary.pendingCount})`
+                  : 'Validar y enviar horarios'}
+            </Button>
+          </>
+        }
+      />
 
-        {/* Header */}
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-4xl font-bold text-[#061266] flex items-center gap-3">
-              <Calendar className="w-9 h-9 text-blue-600" />
-              Gestión de Horarios
-            </h1>
-            <p className="text-gray-600 mt-2">
-              Asigna horarios vinculando Maestro → Materia → Grupo. Se validan conflictos automáticamente.
-            </p>
+      {/* Barra compacta de vista, filtros y resumen */}
+      <div id="filtros-horarios" className="bg-white rounded-[6px] border border-[#e2e0da] p-3.5 mb-5">
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Selector de vista */}
+          <div id="vistas-horarios" className="inline-flex rounded-[5px] border border-[#dcd9d0] bg-[#f8f7f4] p-0.5 gap-0.5">
+            <button
+              onClick={() => setViewMode('matrix')}
+              className={cn(
+                'px-3 py-1.5 text-[12px] font-medium rounded-[4px] transition-colors flex items-center gap-1.5 cursor-pointer',
+                viewMode === 'matrix'
+                  ? 'bg-[#061266] text-white'
+                  : 'text-[#5b6270] hover:text-[#181b20] hover:bg-white'
+              )}
+            >
+              <TableIcon className="w-3.5 h-3.5" />
+              Asignación
+            </button>
+            <button
+              onClick={() => setViewMode('week')}
+              className={cn(
+                'px-3 py-1.5 text-[12px] font-medium rounded-[4px] transition-colors flex items-center gap-1.5 cursor-pointer',
+                viewMode === 'week'
+                  ? 'bg-[#061266] text-white'
+                  : 'text-[#5b6270] hover:text-[#181b20] hover:bg-white'
+              )}
+            >
+              <Calendar className="w-3.5 h-3.5" />
+              Semanal
+            </button>
+            <button
+              onClick={() => setViewMode('table')}
+              className={cn(
+                'px-3 py-1.5 text-[12px] font-medium rounded-[4px] transition-colors flex items-center gap-1.5 cursor-pointer',
+                viewMode === 'table'
+                  ? 'bg-[#061266] text-white'
+                  : 'text-[#5b6270] hover:text-[#181b20] hover:bg-white'
+              )}
+            >
+              <UserCheck className="w-3.5 h-3.5" />
+              Por docente
+            </button>
           </div>
-        </div>
 
-        {/* Filtros y controles */}
-        <div id="filtros-horarios" className="bg-white rounded-lg shadow-md p-4 mb-6">
-          <div className="flex flex-wrap items-center gap-4">
-            {/* Toggle de vista */}
-            <div className="flex rounded-xl border border-gray-300 overflow-hidden shadow-xs bg-gray-50 p-1 gap-1">
-              <button
-                onClick={() => setViewMode('matrix')}
-                className={cn(
-                  'px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5',
-                  viewMode === 'matrix'
-                    ? 'bg-[#061266] text-white shadow-sm'
-                    : 'text-gray-600 hover:text-gray-900 hover:bg-white/60'
-                )}
-              >
-                <TableIcon className="w-4 h-4" />
-                Matriz Inteligente
-              </button>
-              <button
-                onClick={() => setViewMode('week')}
-                className={cn(
-                  'px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5',
-                  viewMode === 'week'
-                    ? 'bg-[#061266] text-white shadow-sm'
-                    : 'text-gray-600 hover:text-gray-900 hover:bg-white/60'
-                )}
-              >
-                <Calendar className="w-4 h-4" />
-                Vista Semanal
-              </button>
-              <button
-                onClick={() => setViewMode('table')}
-                className={cn(
-                  'px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5',
-                  viewMode === 'table'
-                    ? 'bg-[#061266] text-white shadow-sm'
-                    : 'text-gray-600 hover:text-gray-900 hover:bg-white/60'
-                )}
-              >
-                <UserCheck className="w-4 h-4" />
-                Vista por Docente
-              </button>
-            </div>
+          <div className="h-5 w-px bg-[#e2e0da] hidden sm:block" />
 
-            {/* Filtros */}
-            <div className="flex items-center gap-2 border-l border-gray-300 pl-4 ml-2">
-              <select
-                value={filterTeacher}
-                onChange={(e) => setFilterTeacher(e.target.value)}
-                className="px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-700 bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              >
-                <option value="">Todos los maestros</option>
-                {teachers.filter(t => t.contractStatus !== 'inactive').map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.firstName} {t.lastName}
-                  </option>
-                ))}
-              </select>
-              {filterTeacher && (
-                <div className="flex gap-1 bg-gray-50 border border-gray-200 rounded p-1">
-                  <Button size="sm" variant="outline" onClick={() => handlePrint('teachers', filterTeacher)} className="h-8 px-2 text-xs font-bold text-blue-700 border-blue-200" title="PDF Docente">PDF</Button>
-                  <Button size="sm" variant="outline" onClick={() => handleDownloadPNG('teachers', filterTeacher)} disabled={isCapturing} className="h-8 px-2 text-xs font-bold text-emerald-700 border-emerald-200" title="PNG Docente">{isCapturing && printMode === 'teachers' && printTargetId === filterTeacher ? '...' : 'PNG'}</Button>
-                </div>
-              )}
-            </div>
-
-            <div className="flex items-center gap-2 border-l border-gray-300 pl-4 ml-2">
-              <select
-                value={filterGroup}
-                onChange={(e) => setFilterGroup(e.target.value)}
-                className="px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-700 bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              >
-                <option value="">Todos los grupos (Alumnos)</option>
-                {groupedGroups.map(([groupName, groups]) => (
-                  <optgroup key={groupName} label={groupName}>
-                    {groups.map((g) => (
-                      <option key={g.id} value={g.id}>
-                        {g.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-              {filterGroup && (
-                <div className="flex gap-1 bg-gray-50 border border-gray-200 rounded p-1">
-                  <Button size="sm" variant="outline" onClick={() => handlePrint('groups', filterGroup)} className="h-8 px-2 text-xs font-bold text-blue-700 border-blue-200" title="PDF Grupo">PDF</Button>
-                  <Button size="sm" variant="outline" onClick={() => handleDownloadPNG('groups', filterGroup)} disabled={isCapturing} className="h-8 px-2 text-xs font-bold text-emerald-700 border-emerald-200" title="PNG Grupo">{isCapturing && printMode === 'groups' && printTargetId === filterGroup ? '...' : 'PNG'}</Button>
-                </div>
-              )}
-            </div>
-
-            {(filterTeacher || filterGroup) && (
-              <button
-                onClick={() => { setFilterTeacher(''); setFilterGroup(''); }}
-                className="text-sm text-red-600 hover:text-red-800 font-medium ml-2 inline-flex items-center gap-1"
-              >
-                <X className="w-3.5 h-3.5" />
-                Limpiar filtros
-              </button>
+          {/* Filtro por docente */}
+          <div className="flex items-center gap-1.5">
+            <select
+              value={filterTeacher}
+              onChange={(e) => setFilterTeacher(e.target.value)}
+              className="px-2.5 py-1.5 border border-[#cfccc4] rounded-[5px] text-[12px] text-[#181b20] bg-white focus:outline-none focus:border-[#061266]"
+            >
+              <option value="">Todos los docentes</option>
+              {teachers.filter(t => t.contractStatus !== 'inactive').map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.firstName} {t.lastName}
+                </option>
+              ))}
+            </select>
+            {filterTeacher && (
+              <div className="flex gap-1">
+                <Button size="sm" variant="outline" onClick={() => handlePrint('teachers', filterTeacher)} className="h-7 px-2 text-[11px]" title="Imprimir PDF docente">PDF</Button>
+                <Button size="sm" variant="outline" onClick={() => handleDownloadPNG('teachers', filterTeacher)} disabled={isCapturing} className="h-7 px-2 text-[11px]" title="Descargar PNG docente">{isCapturing && printMode === 'teachers' && printTargetId === filterTeacher ? '...' : 'PNG'}</Button>
+              </div>
             )}
+          </div>
 
-            {/* Contador */}
-            <span className="text-sm text-gray-500 ml-auto">
-              {filteredAssignments.length} asignación{filteredAssignments.length !== 1 ? 'es' : ''}
+          {/* Filtro por grupo */}
+          <div className="flex items-center gap-1.5">
+            <select
+              value={filterGroup}
+              onChange={(e) => setFilterGroup(e.target.value)}
+              className="px-2.5 py-1.5 border border-[#cfccc4] rounded-[5px] text-[12px] text-[#181b20] bg-white focus:outline-none focus:border-[#061266]"
+            >
+              <option value="">Todos los grupos</option>
+              {groupedGroups.map(([groupName, grpList]) => (
+                <optgroup key={groupName} label={groupName}>
+                  {grpList.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+            {filterGroup && (
+              <div className="flex gap-1">
+                <Button size="sm" variant="outline" onClick={() => handlePrint('groups', filterGroup)} className="h-7 px-2 text-[11px]" title="Imprimir PDF grupo">PDF</Button>
+                <Button size="sm" variant="outline" onClick={() => handleDownloadPNG('groups', filterGroup)} disabled={isCapturing} className="h-7 px-2 text-[11px]" title="Descargar PNG grupo">{isCapturing && printMode === 'groups' && printTargetId === filterGroup ? '...' : 'PNG'}</Button>
+              </div>
+            )}
+          </div>
+
+          {(filterTeacher || filterGroup) && (
+            <button
+              onClick={() => { setFilterTeacher(''); setFilterGroup(''); }}
+              className="text-[12px] text-[#b91c1c] hover:underline font-medium inline-flex items-center gap-1 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+              Limpiar
+            </button>
+          )}
+
+          {/* Indicadores de estado en línea */}
+          <div className="ml-auto flex flex-wrap items-center gap-4 text-[12px] text-[#5b6270] tabular-nums">
+            <span>
+              Docentes con carga: <strong className="text-[#181b20]">{publishSummary.totalWithClasses}</strong>
+            </span>
+            <span>
+              Publicados: <strong className="text-[#166534]">{publishSummary.publishedCount}</strong>
+              {publishSummary.pendingCount > 0 && (
+                <span className="text-[#b45309] ml-1">({publishSummary.pendingCount} en borrador)</span>
+              )}
+            </span>
+            <span>
+              Aulas en uso:{' '}
+              <strong className="text-[#181b20]">
+                {new Set(assignments.filter(a => a.teacherId && !a.isAvailable && a.classroom).map(a => a.classroom)).size}
+              </strong>
+              /{classrooms.length}
+            </span>
+            <span className="text-[#7c8290]">
+              {filteredAssignments.length} registro{filteredAssignments.length !== 1 ? 's' : ''}
             </span>
           </div>
-
-          {/* Resumen de estadísticas y botón de publicar */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-6">
-            <div className="bg-white rounded-lg shadow-sm p-4 border-l-4 border-blue-500 flex flex-col justify-center">
-              <p className="text-sm font-medium text-gray-500">Total de Maestros</p>
-              <p className="text-2xl font-bold text-gray-900 mt-1">{teachers.length}</p>
-            </div>
-            <div className="bg-white rounded-lg shadow-sm p-4 border-l-4 border-emerald-500 flex flex-col justify-center">
-              <p className="text-sm font-medium text-gray-500">Maestros con Horarios</p>
-              <div className="flex items-baseline gap-2 mt-1">
-                <p className="text-2xl font-bold text-gray-900">
-                  {publishSummary.totalWithClasses}
-                </p>
-                <span className="text-xs font-medium text-emerald-700">
-                  ({publishSummary.publishedCount} publicado{publishSummary.publishedCount === 1 ? '' : 's'})
-                </span>
-              </div>
-            </div>
-            <div className="bg-white rounded-lg shadow-sm p-4 border-l-4 border-purple-500 flex flex-col justify-center">
-              <div className="flex justify-between items-start gap-2">
-                <div>
-                  <p className="text-sm font-medium text-gray-500">Aulas en Uso</p>
-                  <p className="text-2xl font-bold text-gray-900 mt-1">
-                    {new Set(assignments.filter(a => a.teacherId && !a.isAvailable && a.classroom).map(a => a.classroom)).size}{' '}
-                    <span className="text-xl text-gray-400">/ {classrooms.length}</span>
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsClassroomsModalOpen(true)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-[11px] font-bold transition-colors cursor-pointer"
-                  title="Agregar o eliminar aulas sin salir de Horarios"
-                >
-                  <Settings2 className="w-3.5 h-3.5" />
-                  Aulas
-                </button>
-              </div>
-            </div>
-            <div className="flex flex-col justify-center gap-2">
-              <Button 
-                onClick={() => handlePublishSchedules()} 
-                className="w-full h-full text-sm flex-col py-3 bg-[#061266] hover:bg-blue-900 text-white"
-              >
-                <div className="flex items-center gap-2 font-bold">
-                  <Send className="w-4 h-4 text-white" />
-                  <span>{filterTeacher ? 'Validar y Enviar a Docente' : 'Validar y Enviar Horarios'}</span>
-                </div>
-                <span className="text-[11px] font-medium text-blue-200 mt-1">
-                  {filterTeacher
-                    ? publishSummary.selectedTeacherPublished
-                      ? 'Ya visible en Portal Docente'
-                      : 'En borrador · pendiente de envío'
-                    : publishSummary.pendingCount > 0
-                      ? `${publishSummary.pendingCount} pendiente${publishSummary.pendingCount === 1 ? '' : 's'} de publicar`
-                      : publishSummary.publishedCount > 0
-                        ? `${publishSummary.publishedCount} publicado${publishSummary.publishedCount === 1 ? '' : 's'} en portal`
-                        : 'Sin horarios asignados aún'}
-                </span>
-              </Button>
-            </div>
-          </div>
         </div>
+      </div>
 
         {/* ============ VISTA MATRIZ INTELIGENTE (Opción 1) ============ */}
         {viewMode === 'matrix' && (
@@ -829,16 +796,16 @@ function HorariosContent() {
 
         {/* ============ VISTA SEMANAL ============ */}
         {viewMode === 'week' && (
-          <div className="bg-white rounded-lg shadow-md overflow-hidden">
+          <div className="bg-white rounded-[6px] border border-[#e2e0da] overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full text-[12px]">
                 <thead>
-                  <tr className="bg-gray-50 border-b border-gray-200">
-                    <th className="px-3 py-3 text-left font-semibold text-gray-600 w-20 sticky left-0 bg-gray-50">
+                  <tr className="bg-[#f8f7f4] border-b border-[#e2e0da]">
+                    <th className="px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-[0.04em] text-[#5b6270] w-20 sticky left-0 bg-[#f8f7f4]">
                       Hora
                     </th>
                     {DAYS_OF_WEEK.map((day, i) => (
-                      <th key={i} className="px-3 py-3 text-center font-semibold text-gray-700 min-w-[160px]">
+                      <th key={i} className="px-3 py-2.5 text-center text-[11px] font-semibold uppercase tracking-[0.04em] text-[#5b6270] min-w-[155px]">
                         {day}
                       </th>
                     ))}
@@ -952,24 +919,24 @@ function HorariosContent() {
                   .sort((a, b) => (a.scheduleDay || -1) - (b.scheduleDay || -1) || (a.startTime || '').localeCompare(b.startTime || ''));
 
                 return (
-                  <div key={tid} className="bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden">
-                    {/* Header del Maestro */}
-                    <div className="bg-gradient-to-r from-[#061266] to-[#1877f2] text-white px-6 py-4 flex items-center justify-between">
+                  <div key={tid} className="bg-white rounded-[6px] border border-[#e2e0da] overflow-hidden">
+                    {/* Header del Docente */}
+                    <div className="bg-[#061266] text-white px-5 py-3 flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center font-bold text-lg">
+                        <div className="w-8 h-8 bg-white/15 rounded-[4px] flex items-center justify-center font-semibold text-[12px]">
                           {teacher.firstName?.charAt(0)}{teacher.lastName?.charAt(0)}
                         </div>
-                        <h3 className="font-bold text-lg tracking-wide uppercase">{teacher.firstName} {teacher.lastName}</h3>
+                        <h3 className="font-semibold text-[14px] tracking-wide uppercase">{teacher.firstName} {teacher.lastName}</h3>
                       </div>
                       <div className="flex items-center gap-2">
                         {tAssignments.length > 0 && (
-                          <div className="flex gap-1 bg-white/10 rounded p-1 mr-2">
-                            <Button size="sm" variant="outline" onClick={() => handlePrint('teachers', teacher.id)} className="h-6 px-2 text-[10px] font-bold text-white border-white/30 hover:bg-white/20 hover:text-white" title="Imprimir PDF">PDF</Button>
-                            <Button size="sm" variant="outline" onClick={() => handleDownloadPNG('teachers', teacher.id)} disabled={isCapturing} className="h-6 px-2 text-[10px] font-bold text-white border-white/30 hover:bg-white/20 hover:text-white" title="Descargar PNG">{isCapturing && printMode === 'teachers' && printTargetId === teacher.id ? '...' : 'PNG'}</Button>
+                          <div className="flex gap-1">
+                            <Button size="sm" variant="outline" onClick={() => handlePrint('teachers', teacher.id)} className="h-6 px-2 text-[11px] text-white border-white/25 hover:bg-white/15 hover:text-white bg-transparent" title="Imprimir PDF">PDF</Button>
+                            <Button size="sm" variant="outline" onClick={() => handleDownloadPNG('teachers', teacher.id)} disabled={isCapturing} className="h-6 px-2 text-[11px] text-white border-white/25 hover:bg-white/15 hover:text-white bg-transparent" title="Descargar PNG">{isCapturing && printMode === 'teachers' && printTargetId === teacher.id ? '...' : 'PNG'}</Button>
                           </div>
                         )}
-                        <span className="text-xs font-semibold bg-white text-blue-900 px-3 py-1 rounded-full shadow-sm">
-                          {tAssignments.length} Registros
+                        <span className="text-[11px] font-medium bg-white/15 text-white px-2.5 py-0.5 rounded-[4px] tabular-nums">
+                          {tAssignments.length} registro{tAssignments.length !== 1 ? 's' : ''}
                         </span>
                       </div>
                     </div>
@@ -1169,8 +1136,6 @@ function HorariosContent() {
             })()}
           </div>
         )}
-      </div>
-
       {/* ============ MODAL: Nueva Asignación ============ */}
       <Modal
         isOpen={isFormOpen}
@@ -1210,10 +1175,9 @@ function HorariosContent() {
                       setFormError('No hay maestros disponibles para este horario.');
                     }
                   }}
-                  className="text-xs font-semibold text-emerald-600 hover:text-emerald-800 bg-emerald-50 px-2 py-1 rounded inline-flex items-center gap-1"
+                  className="text-[11px] font-medium text-[#061266] hover:underline px-2 py-0.5 rounded-[4px] bg-[#f1efe9]"
                 >
-                  <Sparkles className="w-3 h-3 text-emerald-600" />
-                  Sugerir Maestro
+                  Sugerir docente disponible
                 </button>
               )}
             </div>
@@ -1323,11 +1287,11 @@ function HorariosContent() {
           onClose={() => setAssignPreview(null)} 
           title="Vista Previa de Asignación"
         >
-          <div className="p-6">
-            <div className="bg-emerald-50 border-l-4 border-emerald-500 p-4 mb-6 rounded-r-lg">
-              <h3 className="text-emerald-800 font-bold mb-1">¡Todo en orden!</h3>
-              <p className="text-sm text-emerald-700">
-                El sistema verificó que no hay choques de horario ni conflictos de aula.
+          <div className="p-2">
+            <div className="bg-[#f8f7f4] border-l-2 border-[#166534] p-3.5 mb-5 rounded-r-[4px]">
+              <h3 className="text-[#166534] font-semibold text-[13px] mb-0.5">Sin conflictos detectados</h3>
+              <p className="text-[12px] text-[#5b6270]">
+                El docente, grupo y aula están libres en el horario seleccionado.
               </p>
             </div>
 
@@ -1360,8 +1324,8 @@ function HorariosContent() {
               <Button variant="outline" onClick={() => setAssignPreview(null)}>
                 Modificar
               </Button>
-              <Button onClick={confirmAssignment} className="bg-[#1877f2] hover:bg-blue-600 text-white">
-                Confirmar y Asignar
+              <Button onClick={confirmAssignment}>
+                Confirmar y asignar
               </Button>
             </div>
           </div>

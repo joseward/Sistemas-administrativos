@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { jwtVerify } from 'jose';
 import prisma from '@/lib/prisma';
-import { ChevronLeft, Calendar, Info, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { ChevronLeft, Info, AlertCircle } from 'lucide-react';
 import { TeacherAssignedScheduleView } from '@/components/portal-docente/TeacherAssignedScheduleView';
 
 export const dynamic = 'force-dynamic';
@@ -67,18 +67,16 @@ export default async function TeacherHorarioPage() {
     }
 
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#f4f6f8] p-4">
-        <div className="bg-white p-8 rounded-xl shadow-md text-center max-w-md w-full border border-gray-100">
-          <div className="w-16 h-16 rounded-full bg-amber-50 text-amber-500 flex items-center justify-center mx-auto mb-4">
-            <AlertCircle className="w-8 h-8" />
-          </div>
-          <h2 className="text-2xl font-bold text-gray-800 mb-4">Perfil No Encontrado</h2>
-          <p className="text-gray-600 mb-6">
-            No se encontró un expediente de maestro para el correo: <b>{payloadEmail}</b>. Asegúrate de que este correo coincida exactamente con el registrado en la <b>Gestión de Maestros</b>.
+      <div className="min-h-[70vh] flex items-center justify-center p-4">
+        <div className="bg-white p-7 rounded-[6px] text-center max-w-md w-full border border-[#e2e0da]">
+          <AlertCircle className="w-7 h-7 text-[#b45309] mx-auto mb-3" />
+          <h2 className="text-[18px] font-semibold text-[#181b20] mb-2">Perfil no encontrado</h2>
+          <p className="text-[13px] text-[#5b6270] mb-5">
+            No se encontró un expediente docente para <strong>{payloadEmail}</strong>. Verifica con Coordinación Académica que tu correo esté registrado.
           </p>
           <a href="/api/auth/logout">
-            <button className="bg-emerald-600 text-white px-6 py-2 rounded-lg font-medium hover:bg-emerald-700 w-full transition-colors">
-              Regresar al Login
+            <button className="bg-[#061266] text-white px-4 py-2 rounded-[5px] text-[13px] font-medium hover:bg-[#0b1d8c] w-full transition-colors cursor-pointer">
+              Cerrar sesión
             </button>
           </a>
         </div>
@@ -89,21 +87,19 @@ export default async function TeacherHorarioPage() {
   if (teacher.contractStatus !== 'active') {
     const isPending = teacher.contractStatus === 'pending';
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#f4f6f8] p-4">
-        <div className="bg-white p-8 rounded-xl shadow-md text-center max-w-md w-full border border-gray-100">
-          <div className="w-16 h-16 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center mx-auto mb-4">
-            <AlertCircle className="w-8 h-8" />
-          </div>
-          <h2 className="text-2xl font-bold text-gray-800 mb-3">
-            {isPending ? 'Cuenta Pendiente de Activación' : 'Cuenta Docente Inactiva'}
+      <div className="min-h-[70vh] flex items-center justify-center p-4">
+        <div className="bg-white p-7 rounded-[6px] text-center max-w-md w-full border border-[#e2e0da]">
+          <AlertCircle className="w-7 h-7 text-[#b91c1c] mx-auto mb-3" />
+          <h2 className="text-[18px] font-semibold text-[#181b20] mb-2">
+            {isPending ? 'Cuenta pendiente de activación' : 'Cuenta docente inactiva'}
           </h2>
-          <p className="text-gray-600 mb-6 text-sm">
+          <p className="text-[13px] text-[#5b6270] mb-5">
             {isPending
               ? 'Tu perfil docente se encuentra pendiente de activación por Coordinación Académica.'
               : 'Tu acceso al Portal del Docente está desactivado actualmente. Contacta a Coordinación Académica.'}
           </p>
           <a href="/api/auth/logout">
-            <button className="bg-[#061266] text-white px-6 py-2.5 rounded-lg font-semibold hover:bg-blue-900 w-full transition-colors cursor-pointer">
+            <button className="bg-[#061266] text-white px-4 py-2 rounded-[5px] text-[13px] font-medium hover:bg-[#0b1d8c] w-full transition-colors cursor-pointer">
               Cerrar sesión
             </button>
           </a>
@@ -125,60 +121,52 @@ export default async function TeacherHorarioPage() {
     : '';
 
   return (
-    <div className="min-h-screen print:min-h-0 bg-[#f4f6f8] print:bg-white flex flex-col font-sans">
-      <header className="bg-gradient-to-r from-[#061266] to-[#1877f2] text-white shadow-md sticky top-0 z-50 print:hidden">
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <h1 className="font-bold text-xl tracking-tight hidden sm:block">Portal del Docente</h1>
-          </div>
-          <Link
-            href="/portal-docente"
-            className="flex items-center gap-2 bg-white/10 hover:bg-white/20 transition-colors px-4 py-1.5 rounded-full text-sm font-medium"
-          >
-            <ChevronLeft className="w-4 h-4" />
-            Volver al Menú
-          </Link>
-        </div>
-      </header>
+    <div className="max-w-[980px] mx-auto px-4 sm:px-6 py-6 print:p-0 print:m-0 print:max-w-none print:bg-white">
+      <div className="mb-4 print:hidden">
+        <Link
+          href="/portal-docente"
+          className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#061266] hover:underline"
+        >
+          <ChevronLeft className="w-3.5 h-3.5" />
+          Volver al inicio
+        </Link>
+      </div>
 
-      <main className="flex-1 max-w-5xl w-full mx-auto p-6 lg:p-8 print:p-0 print:m-0 print:max-w-none">
-        <div className="mb-6 print:hidden flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-3xl font-black text-[#061266] mb-1 tracking-tight flex items-center gap-3">
-              <Calendar className="w-8 h-8 text-blue-600" />
-              Mi Horario de Clases
-            </h2>
-            <p className="text-gray-600 text-sm">
-              Consulta tus materias, grupos, días, horarios y salones asignados por Coordinación Académica.
-            </p>
-          </div>
-          {hasAssignedClasses && formattedPublishedAt && (
-            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold shadow-xs">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-              <span>Horario Oficial · Publicado el {formattedPublishedAt}</span>
-            </div>
-          )}
+      <div className="mb-5 pb-4 border-b border-[#e2e0da] print:hidden flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-[22px] font-semibold text-[#181b20] tracking-[-0.015em]">
+            Mi horario asignado
+          </h1>
+          <p className="text-[13px] text-[#5b6270] mt-0.5">
+            Materias, grupos, días, horarios y aulas asignados por Coordinación Académica.
+          </p>
         </div>
-
-        {!hasAssignedClasses ? (
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-12 text-center max-w-2xl mx-auto mt-10">
-            <div className="w-20 h-20 bg-orange-50 text-orange-500 rounded-full flex items-center justify-center mx-auto mb-6">
-              <Info className="w-10 h-10" />
-            </div>
-            <h3 className="text-2xl font-bold text-gray-800 mb-3">Horario en Preparación</h3>
-            <p className="text-gray-500 text-base">
-              Coordinación académica aún está estructurando y validando tus materias para este ciclo escolar. En cuanto tu horario oficial sea enviado y publicado, aparecerá aquí automáticamente.
-            </p>
+        {hasAssignedClasses && formattedPublishedAt && (
+          <div className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#166534]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#166534]" />
+            <span>Horario oficial · Publicado el {formattedPublishedAt}</span>
           </div>
-        ) : (
-          <TeacherAssignedScheduleView
-            teacherName={`${teacher.firstName} ${teacher.lastName}`}
-            academicYear={activeYear}
-            cuatrimestre={activeCuatri}
-            assignments={teacher.assignments}
-          />
         )}
-      </main>
+      </div>
+
+      {!hasAssignedClasses ? (
+        <div className="bg-white rounded-[6px] border border-[#e2e0da] p-10 text-center max-w-xl mx-auto mt-6">
+          <Info className="w-7 h-7 text-[#5b6270] mx-auto mb-3" />
+          <h2 className="text-[16px] font-semibold text-[#181b20] mb-1.5">
+            Horario en preparación
+          </h2>
+          <p className="text-[13px] text-[#5b6270]">
+            Coordinación Académica aún está validando tus materias para este ciclo escolar. En cuanto tu horario oficial sea publicado, aparecerá aquí automáticamente.
+          </p>
+        </div>
+      ) : (
+        <TeacherAssignedScheduleView
+          teacherName={`${teacher.firstName} ${teacher.lastName}`}
+          academicYear={activeYear}
+          cuatrimestre={activeCuatri}
+          assignments={teacher.assignments}
+        />
+      )}
     </div>
   );
 }

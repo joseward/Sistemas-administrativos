@@ -1,18 +1,27 @@
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
-import Link from 'next/link';
+import { IBM_Plex_Sans, Source_Serif_4 } from 'next/font/google';
 import './globals.css';
-import { HeaderUserMenu } from '@/components/layout/HeaderUserMenu';
-import { TopNavBar } from '@/components/layout/TopNavBar';
+import { AppShell } from '@/components/layout/AppShell';
 import { ContextualAssistant } from '@/components/layout/ContextualAssistant';
 import { TooltipProvider } from '@/components/ui/Tooltip';
 import { ToastProvider } from '@/components/ui/ToastProvider';
 
-const inter = Inter({ subsets: ['latin'] });
+const ibmPlexSans = IBM_Plex_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  display: 'swap',
+});
+
+const sourceSerif = Source_Serif_4({
+  subsets: ['latin'],
+  weight: ['400', '600', '700'],
+  variable: '--font-serif-doc',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
-  title: 'Aztlán Playa del Carmen - Sistema Administrativo',
-  description: 'Plataforma para gestión administrativa de escuelas',
+  title: 'Universidad Aztlán Playa del Carmen — Control Escolar',
+  description: 'Sistema administrativo y de planeación académica de Universidad Aztlán',
 };
 
 export default function RootLayout({
@@ -21,32 +30,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="es">
-      <body className={`${inter.className} bg-gray-50`}>
-        {/* Global Header Brand */}
-        <header className="bg-[#061266] text-white border-b-4 border-[#fdb515] sticky top-0 z-[60] shadow-md print:hidden">
-          <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-            <Link href="/" className="flex items-center gap-2 hover:opacity-90 transition-opacity">
-              <img 
-                src="/logo.png" 
-                alt="Aztlán Playa del Carmen Logo" 
-                className="h-10 w-auto brightness-0 invert object-contain"
-              />
-            </Link>
-            <div className="flex items-center gap-4">
-              <HeaderUserMenu />
-            </div>
-          </div>
-          <TopNavBar />
-        </header>
-
-        {/* Main Content */}
+    <html lang="es" className={sourceSerif.variable}>
+      <body className={`${ibmPlexSans.className} bg-[#f6f5f2] text-[#1a1d24]`}>
         <ToastProvider>
           <TooltipProvider>
-            <main>{children}</main>
+            <AppShell>{children}</AppShell>
           </TooltipProvider>
-
-          {/* Global Floating Assistant */}
           <ContextualAssistant />
         </ToastProvider>
       </body>

@@ -6,19 +6,12 @@ import { useSearchParams } from 'next/navigation';
 import { saveAs } from 'file-saver';
 import {
   Search,
-  CheckCircle2,
-  AlertCircle,
-  Clock,
-  Calendar as CalendarIcon,
   User,
   BookOpen,
-  Sparkles,
   X,
   ChevronDown,
-  Layers,
   Link as LinkIcon,
   Check,
-  Building2,
   FileSpreadsheet,
   ArrowRight,
 } from 'lucide-react';
@@ -665,56 +658,55 @@ export function AssignmentMatrixTable({
   };
 
   return (
-    <div className="space-y-6">
-      {/* ================= BARRA SUPERIOR DE PROGRESO Y FILTROS ================= */}
-      <div className="bg-white rounded-xl p-5 shadow-xs border border-gray-200">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-gray-100">
-          <div>
-            <h2 className="text-lg font-bold text-[#1e5a99]">
-              Asignación de Días, Horas y Aulas por Grupo
-            </h2>
-            <p className="text-xs text-gray-500 mt-0.5">
-              Sincronizado en tiempo real con <strong>1. Maestros</strong> (disponibilidad) y{' '}
-              <strong>2. Grupos</strong> (materias y profesores asignados).
-            </p>
+    <div className="space-y-4">
+      {/* ================= BARRA SUPERIOR DE FILTROS Y PROGRESO ================= */}
+      <div className="bg-white rounded-[6px] p-4 border border-[#e2e0da]">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3.5 border-b border-[#eceae4]">
+          <div className="flex flex-wrap items-center gap-4 text-[12px] text-[#5b6270] tabular-nums">
+            <span className="font-semibold text-[#181b20] text-[13px]">
+              Carga por grupo
+            </span>
+            <span>
+              Total: <strong className="text-[#181b20]">{totalSlots}</strong>
+            </span>
+            <span>
+              Cubiertas: <strong className="text-[#166534]">{assignedSlots}</strong>
+            </span>
+            <span>
+              Pendientes: <strong className="text-[#b91c1c]">{pendingSlots}</strong>
+            </span>
+            <div className="hidden sm:flex items-center gap-2">
+              <div className="w-24 h-1.5 bg-[#eceae4] rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-[#061266] transition-all"
+                  style={{ width: `${progressPercent}%` }}
+                />
+              </div>
+              <span className="text-[11px] font-medium text-[#5b6270]">{progressPercent}%</span>
+            </div>
           </div>
 
-          <div className="flex items-center gap-3 flex-wrap">
-            <div className="px-3.5 py-1.5 bg-gray-50 rounded-lg border border-gray-200 text-center">
-              <span className="text-[10px] text-gray-400 font-bold block">TOTAL MATERIAS</span>
-              <span className="text-lg font-extrabold text-gray-800">{totalSlots}</span>
-            </div>
-            <div className="px-3.5 py-1.5 bg-emerald-50 rounded-lg border border-emerald-200 text-center">
-              <span className="text-[10px] text-emerald-600 font-bold block">CON HORARIO</span>
-              <span className="text-lg font-extrabold text-emerald-700">{assignedSlots}</span>
-            </div>
-            <div className="px-3.5 py-1.5 bg-rose-50 rounded-lg border border-rose-200 text-center">
-              <span className="text-[10px] text-rose-500 font-bold block">PENDIENTES</span>
-              <span className="text-lg font-extrabold text-rose-600">{pendingSlots}</span>
-            </div>
-
-            <button
-              onClick={handleExportExcel}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition-colors cursor-pointer"
-              title="Descargar Sábana de Horarios en formato Excel (.xls)"
-            >
-              <FileSpreadsheet className="w-4 h-4" />
-              Exportar Excel (.xls)
-            </button>
-          </div>
+          <button
+            onClick={handleExportExcel}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] bg-white hover:bg-[#f8f7f4] text-[#181b20] border border-[#cfccc4] text-[12px] font-medium transition-colors cursor-pointer"
+            title="Descargar sábana de horarios en Excel (.xls)"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5 text-[#166534]" />
+            Exportar Excel (.xls)
+          </button>
         </div>
 
         {/* Filtros de búsqueda */}
-        <div className="pt-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 flex-1 min-w-[260px] flex-wrap">
+        <div className="pt-3.5 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2 flex-1 min-w-[260px] flex-wrap">
             <div className="relative w-full max-w-xs">
-              <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-[#7c8290] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
-                placeholder="Buscar materia, grupo, profesor o aula..."
-                className="w-full pl-9 pr-4 py-1.5 text-xs bg-gray-50 border border-gray-300 rounded focus:bg-white focus:border-[#007bff] outline-none"
+                placeholder="Buscar materia, grupo, docente o aula..."
+                className="w-full pl-8 pr-3 py-1.5 text-[12px] bg-white border border-[#cfccc4] rounded-[5px] focus:border-[#061266] outline-none"
               />
             </div>
 
@@ -724,9 +716,9 @@ export function AssignmentMatrixTable({
                 setSelectedCareer(e.target.value);
                 setSelectedGroupId('all');
               }}
-              className="py-1.5 px-3 text-xs bg-white border border-gray-300 rounded font-medium text-gray-700 outline-none focus:border-[#007bff] cursor-pointer"
+              className="py-1.5 px-2.5 text-[12px] bg-white border border-[#cfccc4] rounded-[5px] text-[#181b20] outline-none focus:border-[#061266] cursor-pointer"
             >
-              <option value="all">Todos los Planes de Estudio</option>
+              <option value="all">Todas las carreras</option>
               {careersList.map(c => (
                 <option key={c} value={c}>
                   {c}
@@ -737,80 +729,79 @@ export function AssignmentMatrixTable({
             <select
               value={selectedModule}
               onChange={e => setSelectedModule(e.target.value)}
-              className="py-1.5 px-3 text-xs bg-white border border-gray-300 rounded font-medium text-gray-700 outline-none focus:border-[#007bff] cursor-pointer"
+              className="py-1.5 px-2.5 text-[12px] bg-white border border-[#cfccc4] rounded-[5px] text-[#181b20] outline-none focus:border-[#061266] cursor-pointer"
             >
-              <option value="all">Módulo 1 y 2 (Todos)</option>
-              <option value="1">Solo Módulo 1</option>
-              <option value="2">Solo Módulo 2</option>
+              <option value="all">Módulo 1 y 2</option>
+              <option value="1">Módulo 1</option>
+              <option value="2">Módulo 2</option>
             </select>
           </div>
 
-          <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-lg">
+          <div className="inline-flex items-center gap-0.5 bg-[#f8f7f4] border border-[#dcd9d0] p-0.5 rounded-[5px]">
             <button
               onClick={() => setStatusFilter('all')}
-              className={`px-3 py-1 rounded text-xs font-semibold transition-all cursor-pointer ${
+              className={`px-2.5 py-1 rounded-[4px] text-[12px] font-medium transition-colors cursor-pointer tabular-nums ${
                 statusFilter === 'all'
-                  ? 'bg-white text-gray-900 shadow-2xs'
-                  : 'text-gray-500 hover:text-gray-800'
+                  ? 'bg-white text-[#181b20] border border-[#dcd9d0]'
+                  : 'text-[#5b6270] hover:text-[#181b20]'
               }`}
             >
               Todas ({totalSlots})
             </button>
             <button
               onClick={() => setStatusFilter('pending')}
-              className={`px-3 py-1 rounded text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
+              className={`px-2.5 py-1 rounded-[4px] text-[12px] font-medium transition-colors flex items-center gap-1.5 cursor-pointer tabular-nums ${
                 statusFilter === 'pending'
-                  ? 'bg-rose-50 text-rose-700 shadow-2xs border border-rose-200'
-                  : 'text-gray-500 hover:text-rose-600'
+                  ? 'bg-white text-[#b91c1c] border border-[#dcd9d0]'
+                  : 'text-[#5b6270] hover:text-[#b91c1c]'
               }`}
             >
-              <span className="w-2 h-2 rounded-full bg-rose-500" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#b91c1c]" />
               Pendientes ({pendingSlots})
             </button>
             <button
               onClick={() => setStatusFilter('assigned')}
-              className={`px-3 py-1 rounded text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
+              className={`px-2.5 py-1 rounded-[4px] text-[12px] font-medium transition-colors flex items-center gap-1.5 cursor-pointer tabular-nums ${
                 statusFilter === 'assigned'
-                  ? 'bg-emerald-50 text-emerald-700 shadow-2xs border border-emerald-200'
-                  : 'text-gray-500 hover:text-emerald-600'
+                  ? 'bg-white text-[#166534] border border-[#dcd9d0]'
+                  : 'text-[#5b6270] hover:text-[#166534]'
               }`}
             >
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              Con Profesor ({assignedSlots})
+              <span className="w-1.5 h-1.5 rounded-full bg-[#166534]" />
+              Asignadas ({assignedSlots})
             </button>
           </div>
         </div>
       </div>
 
-      {/* ================= PANEL DIVIDIDO: TODOS LOS GRUPOS (IZQUIERDA) + HORARIOS (DERECHA) ================= */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* COLUMNA IZQUIERDA: TODOS LOS GRUPOS SINCRONIZADOS DE "2. GRUPOS" */}
-        <div className="lg:col-span-3 bg-white rounded-xl border border-gray-200 p-4 shadow-2xs h-fit">
-          <div className="flex items-center justify-between pb-2 mb-3 border-b border-gray-200">
-            <span className="text-xs font-bold text-[#1e5a99]">
-              Grupos Registrados ({allGroupsSummary.length})
+      {/* ================= PANEL DIVIDIDO: GRUPOS (IZQUIERDA) + TABLA DE ASIGNACIÓN (DERECHA) ================= */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* COLUMNA IZQUIERDA: LISTA DE GRUPOS */}
+        <div className="lg:col-span-3 bg-white rounded-[6px] border border-[#e2e0da] p-3.5 h-fit">
+          <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-[#eceae4]">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#5b6270]">
+              Grupos ({allGroupsSummary.length})
             </span>
             <Link
               href="/grupos"
-              className="text-[11px] font-bold text-[#e67e22] hover:underline"
+              className="text-[11px] font-medium text-[#061266] hover:underline"
             >
-              Configurar en 2. Grupos →
+              Configurar →
             </Link>
           </div>
 
-          <div className="space-y-2 max-h-[620px] overflow-y-auto pr-1">
-            {/* Opción para ver todos los grupos juntos */}
+          <div className="space-y-1.5 max-h-[620px] overflow-y-auto pr-1">
             <button
               type="button"
               onClick={() => setSelectedGroupId('all')}
-              className={`w-full text-left p-2.5 rounded border text-xs transition-all cursor-pointer flex items-center justify-between ${
+              className={`w-full text-left px-2.5 py-2 rounded-[5px] border text-[12px] transition-colors cursor-pointer flex items-center justify-between ${
                 selectedGroupId === 'all'
-                  ? 'bg-[#f0d5c8] border-[#d97742] font-extrabold text-gray-900'
-                  : 'bg-gray-50 hover:bg-gray-100 border-gray-200 text-gray-700 font-semibold'
+                  ? 'bg-[#f4f3ef] border-[#061266] font-semibold text-[#061266]'
+                  : 'bg-white hover:bg-[#f8f7f4] border-[#eceae4] text-[#5b6270]'
               }`}
             >
-              <span>Ver Todos los Grupos</span>
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-white border border-gray-300 font-bold">
+              <span>Todos los grupos</span>
+              <span className="text-[11px] font-medium tabular-nums">
                 {allGroupsSummary.length}
               </span>
             </button>
@@ -823,44 +814,37 @@ export function AssignmentMatrixTable({
                 <div
                   key={g.groupId}
                   onClick={() => setSelectedGroupId(g.groupId)}
-                  className={`p-3 rounded border transition-all cursor-pointer select-none ${
+                  className={`px-2.5 py-2 rounded-[5px] border transition-colors cursor-pointer select-none ${
                     isSelected
-                      ? 'bg-[#f0d5c8] border-[#d97742] shadow-2xs'
-                      : 'bg-gray-50/90 hover:bg-gray-100/90 border-gray-200'
+                      ? 'bg-[#f4f3ef] border-[#061266]'
+                      : 'bg-white hover:bg-[#f8f7f4] border-[#eceae4]'
                   }`}
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-extrabold text-[#1e6bb8] uppercase">
-                      Turno: {g.turno}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[12px] font-semibold text-[#181b20] truncate">
+                      {g.groupName}
                     </span>
-                    <span className="text-[10px] font-bold text-gray-500">
-                      {g.cuatrimestre}° Grado
+                    <span className="text-[10px] font-medium text-[#7c8290] shrink-0">
+                      {g.cuatrimestre}° · {g.turno}
                     </span>
                   </div>
-                  <div
-                    className={`text-xs mt-1 ${
-                      isSelected ? 'font-extrabold text-gray-900' : 'font-bold text-[#c07a58]'
-                    }`}
-                  >
-                    {g.groupName}
-                  </div>
-                  <div className="text-[10px] text-gray-600 truncate mt-0.5">
+                  <div className="text-[11px] text-[#5b6270] truncate mt-0.5">
                     {g.careerName}
                   </div>
-                  <div className="mt-1.5 flex items-center justify-between text-[10px]">
-                    <span className="font-semibold text-gray-600">
-                      Aula: <strong>{g.classroom}</strong>
+                  <div className="mt-1.5 flex items-center justify-between text-[11px] tabular-nums">
+                    <span className="text-[#7c8290]">
+                      Aula: <strong className="text-[#181b20] font-medium">{g.classroom || '—'}</strong>
                     </span>
                     <span
-                      className={`px-1.5 py-0.5 rounded font-bold ${
+                      className={`font-medium ${
                         isComplete
-                          ? 'bg-emerald-100 text-emerald-800'
+                          ? 'text-[#166534]'
                           : g.totalSubjs === 0
-                            ? 'bg-gray-200 text-gray-600'
-                            : 'bg-amber-100 text-amber-800'
+                            ? 'text-[#7c8290]'
+                            : 'text-[#b45309]'
                       }`}
                     >
-                      {g.assignedSubjs}/{g.totalSubjs} asignadas
+                      {g.assignedSubjs}/{g.totalSubjs}
                     </span>
                   </div>
                 </div>
@@ -870,69 +854,63 @@ export function AssignmentMatrixTable({
         </div>
 
         {/* COLUMNA DERECHA: ORGANIZADOR DE DÍAS, HORAS Y CHOQUES */}
-        <div className="lg:col-span-9 space-y-5">
+        <div className="lg:col-span-9 space-y-4">
           {groupedRows.length === 0 ? (
-            <div className="bg-white rounded-xl p-10 text-center border border-dashed border-gray-300">
-              <BookOpen className="w-10 h-10 mx-auto text-gray-300 mb-2" />
-              <h3 className="text-sm font-bold text-gray-700">
-                Este grupo aún no tiene materias cargadas o no coincide con el filtro
+            <div className="bg-white rounded-[6px] p-10 text-center border border-[#e2e0da]">
+              <BookOpen className="w-8 h-8 mx-auto text-[#c6c3b9] mb-2" />
+              <h3 className="text-[14px] font-semibold text-[#181b20]">
+                No hay materias que coincidan con el filtro
               </h3>
-              <p className="text-xs text-gray-500 mt-1 mb-4">
-                Puedes cargar o editar las materias de este grupo directamente en la sección 2. Grupos.
+              <p className="text-[12px] text-[#5b6270] mt-1 mb-4">
+                Puedes administrar las materias de cada grupo en la sección Grupos.
               </p>
               <Link
                 href="/grupos"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-[#007bff] hover:bg-blue-600 text-white text-xs font-bold"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[5px] bg-[#061266] hover:bg-[#0b1d8c] text-white text-[12px] font-medium"
               >
-                Ir a 2. Grupos para configurar materias <ArrowRight className="w-3.5 h-3.5" />
+                Ir a Grupos <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
           ) : (
             groupedRows.map(([groupKey, groupData]) => (
               <div
                 key={groupKey}
-                className="bg-white rounded-xl shadow-2xs border border-gray-200 overflow-hidden"
+                className="bg-white rounded-[6px] border border-[#e2e0da] overflow-hidden"
               >
-                {/* Cabecera del Grupo y Módulo */}
-                <div className="bg-[#007bff] text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
-                    <span className="px-2 py-0.5 rounded bg-white text-[#007bff] font-extrabold text-xs">
+                {/* Cabecera sobria del Grupo y Módulo */}
+                <div className="bg-[#f8f7f4] border-b border-[#e2e0da] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="px-2 py-0.5 rounded-[4px] bg-[#061266] text-white font-semibold text-[11px]">
                       Módulo {groupData.modulo}
                     </span>
-                    <span className="font-extrabold text-sm uppercase">
+                    <span className="font-semibold text-[13px] text-[#181b20] uppercase">
                       {groupData.groupHeader}
                     </span>
-                    <span className="text-blue-100 text-xs">
+                    <span className="text-[#5b6270] text-[12px]">
                       — {groupData.careerName} ({groupData.turno})
                     </span>
                   </div>
 
-                  <span className="text-xs font-bold bg-white/15 px-2.5 py-0.5 rounded">
+                  <span className="text-[11px] font-medium text-[#5b6270] tabular-nums">
                     {groupData.items.filter(i => i.assignedTeacher).length} de{' '}
-                    {groupData.items.length} con horario activo
+                    {groupData.items.length} asignadas
                   </span>
                 </div>
 
                 {/* Tabla de Asignación de Días, Horas y Validación de Disponibilidad */}
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse text-xs">
+                  <table className="w-full text-left border-collapse text-[12px]">
                     <thead>
-                      <tr className="bg-gray-100 text-[11px] font-bold uppercase text-gray-600 border-b border-gray-200">
-                        <th className="py-2.5 px-4 w-[24%]">Materia</th>
-                        <th className="py-2.5 px-3 w-[25%]">
-                          Profesor (Sincronizado con Grupos)
-                        </th>
-                        <th className="py-2.5 px-2.5 w-[14%]">Día de Clase</th>
-                        <th className="py-2.5 px-2.5 w-[18%]">
-                          Horario (Inicio - Fin)
-                        </th>
-                        <th className="py-2.5 px-2 w-[9%]">Aula</th>
-                        <th className="py-2.5 px-3 w-[10%] text-right">
-                          Disponibilidad
-                        </th>
+                      <tr className="bg-white text-[11px] font-semibold uppercase tracking-[0.03em] text-[#5b6270] border-b border-[#eceae4]">
+                        <th className="py-2 px-4 w-[24%]">Materia</th>
+                        <th className="py-2 px-3 w-[25%]">Docente</th>
+                        <th className="py-2 px-2.5 w-[14%]">Día</th>
+                        <th className="py-2 px-2.5 w-[18%]">Horario</th>
+                        <th className="py-2 px-2 w-[9%]">Aula</th>
+                        <th className="py-2 px-3 w-[10%] text-right">Estado</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-200">
+                    <tbody className="divide-y divide-[#eceae4]">
                       {groupData.items.map(item => {
                         const isAssigned = item.assignedTeacher !== null;
                         const isSaving = savingKey === item.rowKey;
@@ -981,9 +959,9 @@ export function AssignmentMatrixTable({
                                 {canBeFused && (
                                   <Link
                                     href="/fusion-grupos"
-                                    className="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-2 py-0.5 rounded border border-indigo-200"
+                                    className="inline-flex items-center gap-1 text-[10px] font-medium text-[#061266] bg-[#f4f3ef] hover:bg-[#e8e5dc] px-1.5 py-0.5 rounded-[4px] border border-[#dcd9d0]"
                                   >
-                                    <Sparkles className="w-2.5 h-2.5" /> Fusionar
+                                    <LinkIcon className="w-2.5 h-2.5" /> Fusionable
                                   </Link>
                                 )}
                               </div>
@@ -1080,19 +1058,19 @@ export function AssignmentMatrixTable({
                                   onClick={() =>
                                     setOpenSelectorKey(isOpen ? null : item.rowKey)
                                   }
-                                  className="px-3 py-1.5 rounded border border-blue-300 bg-white hover:bg-blue-50 text-[#007bff] font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+                                  className="px-2.5 py-1.5 rounded-[5px] border border-[#cfccc4] bg-white hover:bg-[#f8f7f4] text-[#061266] font-medium text-[12px] flex items-center gap-1.5 cursor-pointer"
                                 >
                                   <User className="w-3.5 h-3.5" />
-                                  <span>+ Asignar Profesor</span>
+                                  <span>Asignar docente</span>
                                   <ChevronDown className="w-3 h-3" />
                                 </button>
                               )}
 
                               {/* Dropdown de selección de Profesor con todos sus bloques de disponibilidad */}
                               {isOpen && (
-                                <div className="absolute left-3 top-12 z-50 w-80 bg-white rounded-lg shadow-2xl border border-gray-300 overflow-hidden">
-                                  <div className="bg-[#007bff] text-white px-3 py-2 flex items-center justify-between text-xs font-bold">
-                                    <span>Seleccionar Profesor (con Disponibilidad)</span>
+                                <div className="absolute left-3 top-12 z-50 w-80 bg-white rounded-[6px] shadow-lg border border-[#cfccc4] overflow-hidden">
+                                  <div className="bg-[#061266] text-white px-3 py-2 flex items-center justify-between text-[12px] font-medium">
+                                    <span>Seleccionar docente</span>
                                     <button
                                       type="button"
                                       onClick={() => setOpenSelectorKey(null)}
@@ -1258,32 +1236,36 @@ export function AssignmentMatrixTable({
                               </select>
                             </td>
 
-                            {/* 6. Semáforo de Disponibilidad y Choques */}
-                            <td className="py-3 px-3 text-right">
+                            {/* 6. Estado de disponibilidad y choques */}
+                            <td className="py-2.5 px-3 text-right whitespace-nowrap">
                               {!isAssigned ? (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-1 rounded border border-amber-200">
-                                  Sin profesor
+                                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#b45309]">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-[#b45309]" />
+                                  Sin docente
                                 </span>
                               ) : slotEval?.conflictingClass ? (
                                 <span
-                                  className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-700 bg-rose-50 px-2 py-1 rounded border border-rose-200"
+                                  className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#b91c1c]"
                                   title={`Choque con otra clase a las ${slotEval.conflictingClass.startTime}`}
                                 >
-                                  <AlertCircle className="w-3 h-3" /> Choque
+                                  <span className="w-1.5 h-1.5 rounded-full bg-[#b91c1c]" />
+                                  Choque
                                 </span>
                               ) : slotEval?.hasAvailability ? (
                                 <span
-                                  className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-1 rounded border border-emerald-200"
-                                  title="Coincide con la disponibilidad verde del maestro"
+                                  className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#166534]"
+                                  title="Coincide con la disponibilidad registrada por el docente"
                                 >
-                                  <CheckCircle2 className="w-3 h-3" /> Disponible
+                                  <span className="w-1.5 h-1.5 rounded-full bg-[#166534]" />
+                                  Disponible
                                 </span>
                               ) : (
                                 <span
-                                  className="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-700 bg-blue-50 px-2 py-1 rounded border border-blue-200"
+                                  className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#061266]"
                                   title="Asignada (el docente no registró disponibilidad específica ese día)"
                                 >
-                                  <Check className="w-3 h-3" /> Asignada
+                                  <span className="w-1.5 h-1.5 rounded-full bg-[#061266]" />
+                                  Asignada
                                 </span>
                               )}
                             </td>

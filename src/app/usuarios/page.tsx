@@ -3,7 +3,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { Button, Badge } from '@/components/ui';
-import { ShieldCheck, SlidersHorizontal, GraduationCap, Unlock, Info, ArrowLeft } from 'lucide-react';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { Unlock, Info, Plus } from 'lucide-react';
 import { UserForm } from '@/components/usuarios/UserForm';
 import { ChangePasswordModal } from '@/components/usuarios/ChangePasswordModal';
 import { TeacherForm } from '@/components/teachers/TeacherForm';
@@ -122,144 +123,134 @@ export default function UsuariosPage() {
     loadUsers();
   };
 
-  return (
-    <div className="min-h-screen bg-transparent p-6">
-      <div className="max-w-7xl mx-auto">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-800 font-medium mb-6 transition-colors group"
-        >
-          <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-          Regresar al inicio
-        </Link>
+  const adminCount = users.filter(u => u.role === 'admin').length;
+  const docenteCount = users.filter(u => u.role === 'docente').length;
 
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
-          <div>
-            <h1 className="text-3xl sm:text-4xl font-bold text-[#061266] flex items-center gap-3">
-              <ShieldCheck className="w-8 h-8 text-blue-600" />
-              Gestión de Accesos y Usuarios
-            </h1>
-            <p className="text-gray-600 mt-1.5">
-              Administra las cuentas del personal administrativo y verifica el acceso de los docentes.
-            </p>
-          </div>
-          {activeTab === 'admin' ? (
-            <Button size="lg" onClick={handleCreate} className="shadow-lg">
-              + Nuevo Administrador
+  return (
+    <div className="max-w-[1380px] mx-auto px-5 sm:px-7 py-5">
+      <PageHeader
+        section="Sistema"
+        title="Accesos"
+        subtitle="Administración de cuentas del personal administrativo y control de acceso docente."
+        actions={
+          activeTab === 'admin' ? (
+            <Button size="sm" onClick={handleCreate}>
+              <Plus className="w-3.5 h-3.5" />
+              Nuevo administrador
             </Button>
           ) : (
             <Link href="/maestros">
-              <Button size="lg" className="shadow-lg bg-emerald-600 hover:bg-emerald-700">
-                + Nuevo Docente
+              <Button size="sm">
+                <Plus className="w-3.5 h-3.5" />
+                Ir a Maestros
               </Button>
             </Link>
-          )}
-        </div>
+          )
+        }
+      />
 
-        <div className="bg-white rounded-lg shadow-md overflow-hidden">
-          {/* Tabs */}
-          <div className="flex border-b border-gray-200">
+      <div className="bg-white rounded-[6px] border border-[#e2e0da] overflow-hidden">
+        {/* Pestañas sobrias */}
+        <div className="flex items-center justify-between px-4 border-b border-[#e2e0da] bg-[#f8f7f4]">
+          <div className="flex items-center gap-1">
             <button
               onClick={() => setActiveTab('admin')}
-              className={`flex-1 py-4 text-center font-semibold text-lg transition-colors flex items-center justify-center gap-2 ${
+              className={`px-3.5 py-2.5 text-[13px] font-medium border-b-2 transition-colors cursor-pointer tabular-nums ${
                 activeTab === 'admin'
-                  ? 'border-b-4 border-[#061266] text-[#061266] bg-blue-50/50'
-                  : 'text-gray-500 hover:bg-gray-50'
+                  ? 'border-[#061266] text-[#061266]'
+                  : 'border-transparent text-[#5b6270] hover:text-[#181b20]'
               }`}
             >
-              <SlidersHorizontal className="w-5 h-5" />
-              Administradores (Backend)
+              Administradores ({adminCount})
             </button>
             <button
               onClick={() => setActiveTab('docente')}
-              className={`flex-1 py-4 text-center font-semibold text-lg transition-colors flex items-center justify-center gap-2 ${
+              className={`px-3.5 py-2.5 text-[13px] font-medium border-b-2 transition-colors cursor-pointer tabular-nums ${
                 activeTab === 'docente'
-                  ? 'border-b-4 border-[#061266] text-[#061266] bg-blue-50/50'
-                  : 'text-gray-500 hover:bg-gray-50'
+                  ? 'border-[#061266] text-[#061266]'
+                  : 'border-transparent text-[#5b6270] hover:text-[#181b20]'
               }`}
             >
-              <GraduationCap className="w-5 h-5" />
-              Docentes (Frontend)
+              Docentes ({docenteCount})
             </button>
           </div>
+        </div>
 
-          <div className="p-6">
-            {activeTab === 'docente' && (
-              <div className="mb-4 p-4 bg-blue-50 text-blue-800 rounded-lg text-sm border border-blue-200 flex items-start gap-2.5">
-                <Info className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
-                <div>
-                  <strong>Nota:</strong> Los usuarios docentes se crean y eliminan automáticamente desde la sección de <strong>Gestión de Maestros</strong> para mantener la sincronización.
-                </div>
-              </div>
-            )}
+        <div className="p-4">
+          {activeTab === 'docente' && (
+            <div className="mb-4 px-3.5 py-2.5 bg-[#f8f7f4] text-[#3a3f4b] rounded-[5px] text-[12px] border border-[#e2e0da] flex items-start gap-2">
+              <Info className="w-4 h-4 text-[#061266] shrink-0 mt-0.5" />
+              <span>
+                Las cuentas de docentes se crean y sincronizan automáticamente desde <strong>Maestros</strong>. Desde aquí puedes restablecer contraseñas o desbloquear cuentas.
+              </span>
+            </div>
+          )}
 
-            <div className="overflow-x-auto border border-gray-200 rounded-lg">
-              <table className="w-full text-sm text-left">
-                <thead className="bg-gray-100 text-gray-700 uppercase">
+          <div className="overflow-x-auto border border-[#e2e0da] rounded-[5px]">
+            <table className="w-full text-[13px] text-left">
+              <thead className="bg-[#f8f7f4] text-[#5b6270] text-[11px] uppercase tracking-[0.04em] border-b border-[#e2e0da]">
+                <tr>
+                  <th className="px-4 py-2.5 font-semibold">Nombre</th>
+                  <th className="px-4 py-2.5 font-semibold">Correo</th>
+                  <th className="px-4 py-2.5 font-semibold">Estado</th>
+                  <th className="px-4 py-2.5 font-semibold text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#eceae4]">
+                {filteredUsers.length === 0 ? (
                   <tr>
-                    <th className="px-6 py-4 font-semibold">Nombre</th>
-                    <th className="px-6 py-4 font-semibold">Correo / Usuario</th>
-                    <th className="px-6 py-4 font-semibold text-center">Estado</th>
-                    <th className="px-6 py-4 font-semibold text-center">Acciones</th>
+                    <td colSpan={4} className="px-4 py-8 text-center text-[#5b6270]">
+                      No hay cuentas de {activeTab === 'admin' ? 'administradores' : 'docentes'} registradas.
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {filteredUsers.length === 0 ? (
-                    <tr>
-                      <td colSpan={4} className="px-6 py-8 text-center text-gray-500">
-                        No hay usuarios {activeTab === 'admin' ? 'administradores' : 'docentes'} registrados.
+                ) : (
+                  filteredUsers.map((user) => (
+                    <tr key={user.id} className="hover:bg-[#f8f7f4] transition-colors">
+                      <td className="px-4 py-2.5 font-medium text-[#181b20]">{user.name}</td>
+                      <td className="px-4 py-2.5 text-[#5b6270]">{user.email}</td>
+                      <td className="px-4 py-2.5">
+                        <Badge variant={user.status === 'active' ? 'success' : user.status === 'blocked' ? 'danger' : 'warning'}>
+                          {user.status === 'active' ? 'Activo' : user.status === 'blocked' ? 'Bloqueado' : 'Inactivo'}
+                        </Badge>
+                        {user.status === 'blocked' && user.blockReason && (
+                          <p className="text-[11px] text-[#b91c1c] mt-0.5 leading-tight">{user.blockReason}</p>
+                        )}
+                      </td>
+                      <td className="px-4 py-2.5 text-right">
+                        <div className="inline-flex justify-end gap-1.5">
+                          {user.status === 'blocked' && (
+                            <Button size="sm" onClick={() => handleUnblock(user.id)}>
+                              <Unlock className="w-3.5 h-3.5" />
+                              Desbloquear
+                            </Button>
+                          )}
+                          {user.role === 'admin' ? (
+                            <>
+                              <Button size="sm" variant="outline" onClick={() => handleEdit(user)}>Editar</Button>
+                              <Button size="sm" variant="secondary" onClick={() => setChangingPasswordUser(user)}>Contraseña</Button>
+                              <Button size="sm" variant="danger" onClick={() => handleRemove(user.id)}>Eliminar</Button>
+                            </>
+                          ) : (
+                            <>
+                              <Button size="sm" variant="outline" onClick={() => {
+                                const teacher = teachers.find(t => t.email === user.email);
+                                setEditingTeacherId(teacher ? teacher.id : null);
+                                setIsTeacherFormOpen(true);
+                              }}>
+                                Editar docente
+                              </Button>
+                              <Button size="sm" variant="secondary" onClick={() => setChangingPasswordUser(user)}>
+                                Contraseña
+                              </Button>
+                            </>
+                          )}
+                        </div>
                       </td>
                     </tr>
-                  ) : (
-                    filteredUsers.map((user) => (
-                      <tr key={user.id} className="border-b border-gray-100 hover:bg-gray-50">
-                        <td className="px-6 py-4 font-medium text-gray-900">{user.name}</td>
-                        <td className="px-6 py-4 text-gray-600">{user.email}</td>
-                        <td className="px-6 py-4 text-center">
-                          <Badge variant={user.status === 'active' ? 'success' : user.status === 'blocked' ? 'danger' : 'warning'}>
-                            {user.status === 'active' ? 'Activo' : user.status === 'blocked' ? 'Bloqueado' : 'Inactivo'}
-                          </Badge>
-                          {user.status === 'blocked' && (
-                            <p className="text-[10px] text-red-500 mt-1 max-w-[150px] mx-auto leading-tight">{user.blockReason}</p>
-                          )}
-                        </td>
-                        <td className="px-6 py-4 text-center">
-                          <div className="flex justify-center gap-2">
-                            {user.status === 'blocked' && (
-                              <Button size="sm" onClick={() => handleUnblock(user.id)} className="bg-orange-500 hover:bg-orange-600 text-white flex items-center gap-1">
-                                <Unlock className="w-3.5 h-3.5" />
-                                Desbloquear
-                              </Button>
-                            )}
-                            {user.role === 'admin' ? (
-                              <>
-                                <Button size="sm" variant="outline" onClick={() => handleEdit(user)}>Editar</Button>
-                                <Button size="sm" variant="secondary" onClick={() => setChangingPasswordUser(user)}>Contraseña</Button>
-                                <Button size="sm" variant="danger" onClick={() => handleRemove(user.id)}>Eliminar</Button>
-                              </>
-                            ) : (
-                              <>
-                                <Button size="sm" variant="outline" onClick={() => {
-                                  // Find the teacher by email
-                                  const teacher = teachers.find(t => t.email === user.email);
-                                  setEditingTeacherId(teacher ? teacher.id : null);
-                                  setIsTeacherFormOpen(true);
-                                }}>
-                                  Editar Docente
-                                </Button>
-                                <Button size="sm" variant="secondary" onClick={() => setChangingPasswordUser(user)}>
-                                  Contraseña
-                                </Button>
-                              </>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+                  ))
+                )}
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -270,7 +261,7 @@ export default function UsuariosPage() {
         onSuccess={handleSuccess}
         editingUser={editingUser}
       />
-      
+
       <ChangePasswordModal
         isOpen={!!changingPasswordUser}
         onClose={() => setChangingPasswordUser(null)}

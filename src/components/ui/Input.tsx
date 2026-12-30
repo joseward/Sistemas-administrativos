@@ -10,10 +10,7 @@ interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
 }
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  (
-    { label, error, helper, className, disabled, id, ...props },
-    ref
-  ) => {
+  ({ label, error, helper, className, disabled, id, ...props }, ref) => {
     const inputId = id || label?.toLowerCase().replace(/\s+/g, '-');
 
     return (
@@ -21,7 +18,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={inputId}
-            className="block text-sm font-medium text-gray-700 mb-1"
+            className="block text-xs font-semibold text-[#474c57] mb-1"
           >
             {label}
           </label>
@@ -30,20 +27,20 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           ref={ref}
           id={inputId}
           className={cn(
-            'w-full px-3 py-2 border rounded-lg transition-colors duration-200',
-            'text-gray-900 placeholder-gray-500',
-            'focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
+            'w-full px-3 py-1.5 text-sm border rounded-[5px] transition-colors duration-150',
+            'text-[#1a1d24] placeholder-[#8b909a]',
+            'focus:outline-none focus:border-[#061266] focus:ring-1 focus:ring-[#061266]/20',
             error
-              ? 'border-red-300 bg-red-50 focus:ring-red-500'
-              : 'border-gray-300 bg-white hover:border-gray-400',
-            disabled && 'bg-gray-100 text-gray-500 cursor-not-allowed',
+              ? 'border-[#dc2626] bg-[#fef2f2] focus:border-[#dc2626] focus:ring-[#dc2626]/20'
+              : 'border-[#cfccc4] bg-white hover:border-[#b5b1a7]',
+            disabled && 'bg-[#efede8] text-[#6b7280] cursor-not-allowed',
             className
           )}
           disabled={disabled}
           {...props}
         />
-        {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
-        {helper && !error && <p className="mt-1 text-sm text-gray-500">{helper}</p>}
+        {error && <p className="mt-1 text-xs text-[#b91c1c]">{error}</p>}
+        {helper && !error && <p className="mt-1 text-xs text-[#6b7280]">{helper}</p>}
       </div>
     );
   }

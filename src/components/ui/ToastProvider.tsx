@@ -19,7 +19,6 @@ const ToastContext = createContext<ToastContextType>({
   toast: () => {},
 });
 
-/** Dispara un aviso visual limpio desde cualquier componente cliente sin usar alert() nativo */
 export function showToast(message: string, type: ToastType = 'info') {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('app-toast', { detail: { message, type } }));
@@ -39,7 +38,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       setToasts(prev => [...prev.slice(-3), { id, message, type }]);
       setTimeout(() => {
         dismiss(id);
-      }, 4000);
+      }, 3800);
     },
     [dismiss]
   );
@@ -58,17 +57,16 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={{ toast }}>
       {children}
-      {/* Contenedor flotante de avisos de acción */}
-      <div className="fixed top-20 right-5 z-[120] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none print:hidden">
+      <div className="fixed bottom-5 right-5 z-[120] flex flex-col gap-2 max-w-sm w-full pointer-events-none print:hidden">
         {toasts.map(item => {
-          const styles =
+          const borderAccent =
             item.type === 'success'
-              ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+              ? 'border-l-[#15803d]'
               : item.type === 'error'
-                ? 'bg-rose-50 border-rose-300 text-rose-900'
+                ? 'border-l-[#b91c1c]'
                 : item.type === 'warning'
-                  ? 'bg-amber-50 border-amber-300 text-amber-900'
-                  : 'bg-blue-50 border-blue-300 text-blue-900';
+                  ? 'border-l-[#b45309]'
+                  : 'border-l-[#061266]';
 
           const Icon =
             item.type === 'success'
@@ -81,27 +79,27 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
           const iconColor =
             item.type === 'success'
-              ? 'text-emerald-600'
+              ? 'text-[#15803d]'
               : item.type === 'error'
-                ? 'text-rose-600'
+                ? 'text-[#b91c1c]'
                 : item.type === 'warning'
-                  ? 'text-amber-600'
-                  : 'text-blue-600';
+                  ? 'text-[#b45309]'
+                  : 'text-[#061266]';
 
           return (
             <div
               key={item.id}
-              className={`pointer-events-auto flex items-start gap-2.5 px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium transition-all ${styles}`}
+              className={`pointer-events-auto flex items-start gap-2.5 px-3.5 py-2.5 rounded-[5px] bg-white border border-[#dcd9d0] border-l-[3px] ${borderAccent} shadow-md text-xs text-[#1a1d24] font-medium`}
             >
               <Icon className={`w-4 h-4 shrink-0 mt-0.5 ${iconColor}`} />
               <span className="flex-1 leading-snug">{item.message}</span>
               <button
                 type="button"
                 onClick={() => dismiss(item.id)}
-                className="opacity-60 hover:opacity-100 transition-opacity cursor-pointer"
-                aria-label="Cerrar aviso"
+                className="text-[#8b909a] hover:text-[#1a1d24] cursor-pointer"
+                aria-label="Cerrar"
               >
-                <X className="w-4 h-4" />
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
           );
