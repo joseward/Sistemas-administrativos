@@ -45,7 +45,11 @@ export async function POST(request: NextRequest) {
 
     const existing = await prisma.cuatrimestre.findMany({ select: { value: true } });
     const existingSet = new Set(existing.map(e => e.value));
-    let nextValue = Number(body.value);
+    const parsedFromLabel = label.match(/\d+/) ? Number(label.match(/\d+/)![0]) : NaN;
+    let nextValue =
+      !Number.isNaN(parsedFromLabel) && parsedFromLabel > 0 && !existingSet.has(parsedFromLabel)
+        ? parsedFromLabel
+        : Number(body.value);
     if (!nextValue || Number.isNaN(nextValue) || existingSet.has(nextValue)) {
       const maxVal = existing.reduce((acc, e) => Math.max(acc, e.value), 0);
       nextValue = maxVal + 1;

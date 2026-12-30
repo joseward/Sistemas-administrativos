@@ -26,6 +26,7 @@ interface AssignmentMatrixTableProps {
   teacherAvailability: any[];
   classrooms?: any[];
   careers?: any[];
+  bimestres?: any[];
   academicYear?: string;
   onAssign: (data: {
     id?: string;
@@ -53,6 +54,7 @@ export function AssignmentMatrixTable({
   teacherAvailability,
   classrooms = [],
   careers = [],
+  bimestres = [],
   academicYear = '2026-2027',
   onAssign,
   onUnassign,
@@ -76,6 +78,20 @@ export function AssignmentMatrixTable({
       setStatusFilter(statusQuery);
     }
   }, [statusQuery]);
+
+  // Sincronizar con el selector global de Módulo en la barra superior
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const savedMod = localStorage.getItem('aztlan_active_modulo_val');
+    if (savedMod) setSelectedModule(savedMod);
+
+    const onCycleChanged = (e: Event) => {
+      const detail = (e as CustomEvent).detail || {};
+      setSelectedModule(detail.modulo ? String(detail.modulo) : 'all');
+    };
+    window.addEventListener('cycle-changed', onCycleChanged);
+    return () => window.removeEventListener('cycle-changed', onCycleChanged);
+  }, []);
 
   // Feedback visual de guardado en vivo
   const [savingKey, setSavingKey] = useState<string | null>(null);
@@ -173,12 +189,12 @@ export function AssignmentMatrixTable({
     groups.forEach(group => {
       const careerName = group.career?.name || group.carrera || 'Sin Carrera';
 
-      // Deduplicar plantillas por módulo para este grupo
+      // Deduplicar plantillas por módulo para este grupo (soporta cualquier cantidad de módulos en Catálogos)
       const tplByMod = new Map<number, any>();
       templates
         .filter(t => t.groupId === group.id)
         .forEach(t => {
-          const m = t.modulo === 2 ? 2 : 1;
+          const m = Number(t.modulo) || 1;
           const prev = tplByMod.get(m);
           if (!prev || (t.subjectIds?.length || 0) > (prev.subjectIds?.length || 0)) {
             tplByMod.set(m, t);
@@ -731,9 +747,21 @@ export function AssignmentMatrixTable({
               onChange={e => setSelectedModule(e.target.value)}
               className="py-1.5 px-2.5 text-[12px] bg-white border border-[#cfccc4] rounded-[5px] text-[#181b20] outline-none focus:border-[#061266] cursor-pointer"
             >
-              <option value="all">Módulo 1 y 2</option>
-              <option value="1">Módulo 1</option>
-              <option value="2">Módulo 2</option>
+              <option value="all">Todos los módulos</option>
+              {(bimestres.length > 0
+                ? bimestres.map((b: any) => ({
+                    value: String(b.value),
+                    label: b.label || `Módulo ${b.value}`,
+                  }))
+                : [
+                    { value: '1', label: 'Módulo 1' },
+                    { value: '2', label: 'Módulo 2' },
+                  ]
+              ).map(m => (
+                <option key={m.value} value={m.value}>
+                  {m.label}
+                </option>
+              ))}
             </select>
           </div>
 

@@ -134,8 +134,31 @@ export default function GruposPage() {
     };
 
     loadAuxData();
+    if (typeof window !== 'undefined') {
+      const savedYear = localStorage.getItem('aztlan_active_year');
+      const savedMod = localStorage.getItem('aztlan_active_modulo_val');
+      if (savedYear || savedMod) {
+        setFilters(prev => ({
+          ...prev,
+          academicYear: savedYear || 'Todos los años',
+          modulo: savedMod || '',
+        }));
+      }
+    }
+    const onCycleChanged = (e: Event) => {
+      const detail = (e as CustomEvent).detail || {};
+      setFilters(prev => ({
+        ...prev,
+        academicYear: detail.year || 'Todos los años',
+        modulo: detail.modulo ? String(detail.modulo) : '',
+      }));
+    };
     window.addEventListener('catalog-updated', loadAuxData);
-    return () => window.removeEventListener('catalog-updated', loadAuxData);
+    window.addEventListener('cycle-changed', onCycleChanged);
+    return () => {
+      window.removeEventListener('catalog-updated', loadAuxData);
+      window.removeEventListener('cycle-changed', onCycleChanged);
+    };
   }, []);
 
   // Cerrar el dropdown de Plan de Estudios al hacer clic fuera
@@ -211,6 +234,26 @@ export default function GruposPage() {
     return careers.find((c: any) => c.id === filters.careerId) || null;
   }, [careers, filters.careerId]);
 
+  // Lista dinámica de módulos sincronizada con Gestión de Catálogos
+  const availableModules = useMemo(() => {
+    const map = new Map<number, string>();
+    bimestres.forEach((b: any) => {
+      const v = Number(b.value);
+      if (!Number.isNaN(v) && v > 0) map.set(v, b.label || `Módulo ${v}`);
+    });
+    templates.forEach((t: any) => {
+      const v = Number(t.modulo);
+      if (!Number.isNaN(v) && v > 0 && !map.has(v)) map.set(v, `Módulo ${v}`);
+    });
+    if (map.size === 0) {
+      map.set(1, 'Módulo 1');
+      map.set(2, 'Módulo 2');
+    }
+    return Array.from(map.entries())
+      .map(([value, label]) => ({ value, label }))
+      .sort((a, b) => a.value - b.value);
+  }, [bimestres, templates]);
+
   // Construir todos los grupos del Plan de Estudios seleccionado (antes de filtrar por grado)
   const allCareerGroups = useMemo(() => {
     const grouped = new Map<string, any>();
@@ -234,25 +277,30 @@ export default function GruposPage() {
         `${group.cuatrimestre}° Grado`;
       const label = `${carreraName} - ${cuatriLabel} - Grupo ${group.name}`;
 
+      const modulesRecord: Record<number, { template: any; assignments: any[] }> = {};
+      availableModules.forEach(m => {
+        modulesRecord[m.value] = { template: null, assignments: [] };
+      });
+
       grouped.set(group.id, {
         groupId: group.id,
         group,
         careerName: carreraName,
         cuatriLabel,
         label,
-        modules: {
-          1: { template: null as any, assignments: [] as any[] },
-          2: { template: null as any, assignments: [] as any[] },
-        },
+        modules: modulesRecord,
       });
     });
 
-    // Asociar plantillas a cada grupo por módulo
+    // Asociar plantillas a cada grupo por módulo (soporta 1..N módulos)
     templates.forEach((tpl: any) => {
       const groupData = grouped.get(tpl.groupId);
       if (!groupData) return;
 
-      const mod = tpl.modulo === 2 ? 2 : 1;
+      const mod = Number(tpl.modulo) || 1;
+      if (!groupData.modules[mod]) {
+        groupData.modules[mod] = { template: null, assignments: [] };
+      }
       const modEntry = groupData.modules[mod];
 
       if (
@@ -265,7 +313,11 @@ export default function GruposPage() {
 
     // Poblar asignaciones de cada módulo (con respaldo automático de materias de la carrera si el grupo aún no tenía plantilla)
     grouped.forEach(groupData => {
-      if (!groupData.modules[1].template && !groupData.modules[2].template) {
+      const modKeys = Object.keys(groupData.modules).map(Number).sort((a, b) => a - b);
+      const hasAnyTemplate = modKeys.some(k => Boolean(groupData.modules[k]?.template));
+
+      if (!hasAnyTemplate) {
+        const firstMod = modKeys[0] || 1;
         const careerSubjs = subjects.filter(
           (s: any) => s.careerId === groupData.group.careerId
         );
@@ -278,19 +330,22 @@ export default function GruposPage() {
           .slice(0, 4)
           .map((s: any) => s.id);
 
-        groupData.modules[1].template = {
+        if (!groupData.modules[firstMod]) {
+          groupData.modules[firstMod] = { template: null, assignments: [] };
+        }
+        groupData.modules[firstMod].template = {
           id: '',
           groupId: groupData.groupId,
-          modulo: 1,
+          modulo: firstMod,
           turno: groupData.group.modality || 'MATUTINO',
           classroom: classrooms[0]?.name || '',
           subjectIds: fallbackIds,
         };
       }
 
-      [1, 2].forEach(modNum => {
-        const modEntry = groupData.modules[modNum as 1 | 2];
-        if (!modEntry.template) return;
+      modKeys.forEach(modNum => {
+        const modEntry = groupData.modules[modNum];
+        if (!modEntry || !modEntry.template) return;
 
         const tpl = modEntry.template;
         const subjectIds = tpl.subjectIds || [];
@@ -299,7 +354,7 @@ export default function GruposPage() {
           const assignment = assignments.find(
             (a: any) =>
               a.groupId === tpl.groupId &&
-              a.modulo === tpl.modulo &&
+              Number(a.modulo || 1) === Number(tpl.modulo || 1) &&
               a.subjectId === subjectId
           );
 
@@ -327,12 +382,12 @@ export default function GruposPage() {
     let result = Array.from(grouped.values());
 
     if (filters.modulo && filters.modulo !== 'Todos los módulos') {
-      const targetMod = Number(filters.modulo) as 1 | 2;
-      result = result.filter(g => g.modules[targetMod]?.template !== null);
+      const targetMod = Number(filters.modulo);
+      result = result.filter(g => g.modules[targetMod]?.template !== null && g.modules[targetMod]?.template !== undefined);
     }
 
     return result;
-  }, [templates, assignments, filters.academicYear, filters.careerId, filters.modulo, groups, careers, cuatrimestres, subjects]);
+  }, [templates, assignments, filters.academicYear, filters.careerId, filters.modulo, groups, careers, cuatrimestres, subjects, availableModules, classrooms]);
 
   // Lista dinámica de grados / cuatrimestres sincronizada con Gestión de Catálogos
   const gradesList = useMemo(() => {
@@ -374,27 +429,17 @@ export default function GruposPage() {
         g.label?.toLowerCase().includes(search);
       if (groupMatch) return true;
 
-      const matchM1 = g.modules[1].assignments.some((a: any) => {
-        const subject = subjects.find((s: any) => s.id === a.subjectId);
-        const teacher = teachers.find((t: any) => t.id === a.teacherId);
-        return (
-          subject?.name?.toLowerCase().includes(search) ||
-          (teacher &&
-            `${teacher.firstName} ${teacher.lastName}`.toLowerCase().includes(search))
-        );
-      });
-
-      const matchM2 = g.modules[2].assignments.some((a: any) => {
-        const subject = subjects.find((s: any) => s.id === a.subjectId);
-        const teacher = teachers.find((t: any) => t.id === a.teacherId);
-        return (
-          subject?.name?.toLowerCase().includes(search) ||
-          (teacher &&
-            `${teacher.firstName} ${teacher.lastName}`.toLowerCase().includes(search))
-        );
-      });
-
-      return matchM1 || matchM2;
+      return Object.values(g.modules || {}).some((modEntry: any) =>
+        (modEntry?.assignments || []).some((a: any) => {
+          const subject = subjects.find((s: any) => s.id === a.subjectId);
+          const teacher = teachers.find((t: any) => t.id === a.teacherId);
+          return (
+            subject?.name?.toLowerCase().includes(search) ||
+            (teacher &&
+              `${teacher.firstName} ${teacher.lastName}`.toLowerCase().includes(search))
+          );
+        })
+      );
     });
   }, [allCareerGroups, filters.cuatrimestre, searchTerm, subjects, teachers]);
 
@@ -461,7 +506,11 @@ export default function GruposPage() {
     }> = [];
 
     filteredGroups.forEach(g => {
-      const latestTpl = g.modules[2].template || g.modules[1].template;
+      const modEntries = Object.entries(g.modules || {})
+        .map(([k, v]: [string, any]) => ({ mod: Number(k), tpl: v?.template }))
+        .filter(x => Boolean(x.tpl))
+        .sort((a, b) => b.mod - a.mod);
+      const latestTpl = modEntries[0]?.tpl || null;
       if (!latestTpl) return;
 
       const promo = calculateGroupPromotion(g.group, latestTpl);
@@ -708,6 +757,7 @@ export default function GruposPage() {
         teachers={teachers}
         subjects={subjects}
         classrooms={classrooms}
+        bimestres={availableModules}
         teacherAvailability={teacherAvailability}
         allAssignments={assignments}
         onRefresh={reloadAllAssignmentsAndData}
@@ -786,12 +836,12 @@ export default function GruposPage() {
           className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end pb-4 mb-5 border-b border-[#eceae4]"
         >
           {/* 1. Plantel */}
-          <div className="md:col-span-3">
+          <div className="md:col-span-3 min-w-0">
             <label className="block text-[11px] font-semibold uppercase tracking-[0.04em] text-[#5b6270] mb-1">
               Plantel
             </label>
             <select
-              className="w-full border border-[#cfccc4] rounded-[5px] px-3 py-2 text-[12px] text-[#181b20] bg-white focus:border-[#061266] focus:outline-none uppercase"
+              className="w-full min-w-0 border border-[#cfccc4] rounded-[5px] px-3 py-2 text-[12px] text-[#181b20] bg-white focus:border-[#061266] focus:outline-none uppercase"
               defaultValue="PLAYA"
             >
               <option value="PLAYA">UNIVERSIDAD AZTLÁN PLAYA DEL CARMEN</option>
@@ -799,7 +849,7 @@ export default function GruposPage() {
           </div>
 
           {/* 2. Plan Estudios */}
-          <div className="md:col-span-4 relative" ref={careerDropdownRef}>
+          <div className="md:col-span-4 min-w-0 relative" ref={careerDropdownRef}>
             <label className="block text-[11px] font-semibold uppercase tracking-[0.04em] text-[#5b6270] mb-1">
               Plan de estudios
             </label>
@@ -880,7 +930,7 @@ export default function GruposPage() {
           </div>
 
           {/* 3. Periodo */}
-          <div className="md:col-span-3">
+          <div className="md:col-span-3 min-w-0">
             <label className="block text-[11px] font-semibold uppercase tracking-[0.04em] text-[#5b6270] mb-1">
               Periodo
             </label>
@@ -894,20 +944,17 @@ export default function GruposPage() {
                   modulo: modVal === 'ALL' ? '' : modVal,
                 }));
               }}
-              className="w-full border border-[#cfccc4] rounded-[5px] px-3 py-2 text-[12px] text-[#181b20] bg-white focus:border-[#061266] focus:outline-none uppercase"
+              className="w-full min-w-0 border border-[#cfccc4] rounded-[5px] px-3 py-2 text-[12px] text-[#181b20] bg-white focus:border-[#061266] focus:outline-none uppercase"
             >
-              <option value="Todos los años|ALL">
-                (CUAT) {academicYears[0]?.value || '2026-2027'} · TODOS LOS PERIODOS
-              </option>
-              <option value="Todos los años|1">
-                (CUAT) {academicYears[0]?.value || '2026-2027'} · MÓDULO 1 ({bimestres[0]?.label?.toUpperCase() || 'BIMESTRE 1'})
-              </option>
-              <option value="Todos los años|2">
-                (CUAT) {academicYears[0]?.value || '2026-2027'} · MÓDULO 2 ({bimestres[1]?.label?.toUpperCase() || 'BIMESTRE 2'})
-              </option>
+              <option value="Todos los años|ALL">TODOS LOS PERIODOS</option>
+              {availableModules.map(m => (
+                <option key={`mod-${m.value}`} value={`Todos los años|${m.value}`}>
+                  {m.label.toUpperCase()}
+                </option>
+              ))}
               {academicYears.map((y: any) => (
                 <option key={y.value} value={`${y.value}|ALL`}>
-                  (CUAT) {y.value} · CICLO COMPLETO
+                  CICLO {y.value} · COMPLETO
                 </option>
               ))}
             </select>
@@ -1032,7 +1079,8 @@ export default function GruposPage() {
                 <div className="space-y-1.5 max-h-[540px] overflow-y-auto pr-1">
                   {filteredGroups.map(g => {
                     const isSelected = activeSelectedGroup?.groupId === g.groupId;
-                    const tpl = g.modules[1].template || g.modules[2].template;
+                    const firstModWithTpl = Object.values(g.modules || {}).find((m: any) => Boolean(m?.template)) as any;
+                    const tpl = firstModWithTpl?.template || null;
                     const turnoLabel = (
                       tpl?.turno ||
                       g.group.modality ||
@@ -1048,9 +1096,10 @@ export default function GruposPage() {
                       if (!isNaN(Number(maxStr))) maxCap = Number(maxStr);
                     }
 
-                    const totalSubjectsCount =
-                      (g.modules[1].assignments?.length || 0) +
-                      (g.modules[2].assignments?.length || 0);
+                    const totalSubjectsCount = Object.values(g.modules || {}).reduce(
+                      (acc: number, m: any) => acc + (m?.assignments?.length || 0),
+                      0
+                    );
 
                     return (
                       <div
@@ -1174,6 +1223,7 @@ export default function GruposPage() {
         subjects={subjects}
         classrooms={classrooms}
         cuatrimestres={cuatrimestres}
+        bimestres={availableModules}
         existingGroups={groups}
         onSuccess={createdGroupId => {
           refreshData();

@@ -138,6 +138,7 @@ const TeacherAttendanceSheet = ({ teacher, assignments, selectedDate, isLast = t
 
 export default function AsistenciaPage() {
   const [teachers, setTeachers] = useState<any[]>([]);
+  const [bimestres, setBimestres] = useState<any[]>([]);
   const [selectedTeacherId, setSelectedTeacherId] = useState<string>('');
   const [selectedDay, setSelectedDay] = useState<string>('all');
   const [selectedModulo, setSelectedModulo] = useState<string>('all');
@@ -166,14 +167,33 @@ export default function AsistenciaPage() {
           }
         })
         .catch(err => console.error("Error fetching assignments", err));
+
+      fetch(`/api/bimestres?t=${ts}`, opts)
+        .then(res => res.json())
+        .then(data => {
+          if (Array.isArray(data)) {
+            setBimestres(data);
+          }
+        })
+        .catch(() => {});
     };
 
     loadData();
+    if (typeof window !== 'undefined') {
+      const savedMod = localStorage.getItem('aztlan_active_modulo_val');
+      if (savedMod) setSelectedModulo(savedMod);
+    }
+    const onCycleChanged = (e: Event) => {
+      const detail = (e as CustomEvent).detail || {};
+      setSelectedModulo(detail.modulo ? String(detail.modulo) : 'all');
+    };
     window.addEventListener('catalog-updated', loadData);
     window.addEventListener('focus', loadData);
+    window.addEventListener('cycle-changed', onCycleChanged);
     return () => {
       window.removeEventListener('catalog-updated', loadData);
       window.removeEventListener('focus', loadData);
+      window.removeEventListener('cycle-changed', onCycleChanged);
     };
   }, []);
 
@@ -285,8 +305,20 @@ export default function AsistenciaPage() {
                 className="w-full px-3 py-1.5 border border-[#cfccc4] rounded-[5px] text-[13px] text-[#181b20] bg-white focus:border-[#061266] focus:outline-none"
               >
                 <option value="all">Todos los módulos</option>
-                <option value="1">Módulo 1</option>
-                <option value="2">Módulo 2</option>
+                {(bimestres.length > 0
+                  ? bimestres.map((b: any) => ({
+                      value: String(b.value),
+                      label: b.label || `Módulo ${b.value}`,
+                    }))
+                  : [
+                      { value: '1', label: 'Módulo 1' },
+                      { value: '2', label: 'Módulo 2' },
+                    ]
+                ).map(m => (
+                  <option key={m.value} value={m.value}>
+                    {m.label}
+                  </option>
+                ))}
               </select>
             </div>
 

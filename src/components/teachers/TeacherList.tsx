@@ -68,14 +68,28 @@ export function TeacherList({ onEdit, onDelete, onSelectTeacher }: TeacherListPr
   }, [currentPage]);
 
   useEffect(() => {
-    fetch(`/api/availability?t=${Date.now()}`, { cache: 'no-store' })
-      .then(res => res.json())
-      .then(data => {
-        if (data.success && Array.isArray(data.data)) {
-          setAvailability(data.data);
-        }
-      })
-      .catch(console.error);
+    const loadAvailability = () => {
+      fetch(`/api/availability?t=${Date.now()}`, { cache: 'no-store' })
+        .then(res => res.json())
+        .then(data => {
+          if (data.success && Array.isArray(data.data)) {
+            setAvailability(data.data);
+          }
+        })
+        .catch(console.error);
+    };
+
+    loadAvailability();
+    const onSync = () => {
+      fetchTeachers();
+      loadAvailability();
+    };
+    window.addEventListener('catalog-updated', onSync);
+    window.addEventListener('focus', loadAvailability);
+    return () => {
+      window.removeEventListener('catalog-updated', onSync);
+      window.removeEventListener('focus', loadAvailability);
+    };
   }, []);
 
   const fetchTeachers = async () => {

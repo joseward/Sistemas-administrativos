@@ -59,8 +59,17 @@ export default function ContratosPage() {
         .then(res => res.json())
         .then(data => {
           const list = Array.isArray(data) ? data : data?.data || [];
-          const active = list.find((y: any) => y.isActive) || list[0];
-          if (active?.value) setAcademicYear(active.value);
+          const sorted = [...list].sort((a: any, b: any) =>
+            String(b?.value || '').localeCompare(String(a?.value || ''), 'es', { numeric: true })
+          );
+          const savedYear =
+            typeof window !== 'undefined' ? localStorage.getItem('aztlan_active_year') : null;
+          if (savedYear && sorted.some((y: any) => y.value === savedYear)) {
+            setAcademicYear(savedYear);
+          } else {
+            const active = sorted.find((y: any) => y.isActive) || sorted[0];
+            if (active?.value) setAcademicYear(active.value);
+          }
         })
         .catch(console.error);
 
@@ -102,8 +111,16 @@ export default function ContratosPage() {
     };
 
     loadData();
+    const onCycleChanged = (e: Event) => {
+      const detail = (e as CustomEvent).detail || {};
+      if (detail.year) setAcademicYear(detail.year);
+    };
     window.addEventListener('catalog-updated', loadData);
-    return () => window.removeEventListener('catalog-updated', loadData);
+    window.addEventListener('cycle-changed', onCycleChanged);
+    return () => {
+      window.removeEventListener('catalog-updated', loadData);
+      window.removeEventListener('cycle-changed', onCycleChanged);
+    };
   }, []);
 
   const activeAssignments = useMemo(

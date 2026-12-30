@@ -23,10 +23,11 @@ import {
 } from 'lucide-react';
 
 interface AcademicManagerGroupPanelProps {
-  groupData: any; // { groupId, group, careerName, cuatriLabel, modules: { 1: { template, assignments }, 2: { template, assignments } } }
+  groupData: any;
   teachers: any[];
   subjects: any[];
   classrooms: any[];
+  bimestres?: Array<{ value: number; label: string }>;
   teacherAvailability?: any[];
   allAssignments?: any[];
   onRefresh: () => void;
@@ -49,7 +50,7 @@ interface AssignFormRow {
   horasSemana: string;
   sesionesDia: string;
   asistenciaEmpleados: boolean;
-  etapaModular: '1' | '2';
+  etapaModular: string;
   scheduleDay: number;
   startTime: string;
   endTime: string;
@@ -61,6 +62,7 @@ export function AcademicManagerGroupPanel({
   teachers,
   subjects,
   classrooms,
+  bimestres = [],
   teacherAvailability = [],
   allAssignments = [],
   onRefresh,
@@ -106,7 +108,15 @@ export function AcademicManagerGroupPanel({
 
   // Agregar nueva materia del catálogo al grupo
   const [isAddingCatalogSubject, setIsAddingCatalogSubject] = useState(false);
-  const [targetModuleForNewSubject, setTargetModuleForNewSubject] = useState<1 | 2>(1);
+  const [targetModuleForNewSubject, setTargetModuleForNewSubject] = useState<number>(1);
+
+  const moduleOptions = useMemo(() => {
+    if (bimestres.length > 0) return bimestres;
+    return [
+      { value: 1, label: 'Módulo 1' },
+      { value: 2, label: 'Módulo 2' },
+    ];
+  }, [bimestres]);
 
   // Metadatos adicionales por materia (sesiones/horas/asistencia guardados en localStorage)
   const [extraMeta, setExtraMeta] = useState<
@@ -144,7 +154,7 @@ export function AcademicManagerGroupPanel({
     }
   };
 
-  // Consolidar todas las materias del grupo (Módulo 1 y Módulo 2)
+  // Consolidar todas las materias del grupo (todos los módulos dinámicos)
   const allGroupSubjectItems = useMemo(() => {
     if (!groupData) return [];
     const list: Array<{
@@ -152,7 +162,7 @@ export function AcademicManagerGroupPanel({
       subjectId: string;
       subjectName: string;
       subjectCode: string;
-      modulo: 1 | 2;
+      modulo: number;
       templateId: string;
       classroom: string;
       turno: string;
@@ -163,7 +173,12 @@ export function AcademicManagerGroupPanel({
       endTime: string;
     }> = [];
 
-    ([1, 2] as const).forEach(modNum => {
+    const modNums = Object.keys(groupData.modules || {})
+      .map(Number)
+      .filter(n => !Number.isNaN(n))
+      .sort((a, b) => a - b);
+
+    modNums.forEach(modNum => {
       const modEntry = groupData.modules[modNum];
       if (!modEntry || !modEntry.template) return;
       const tpl = modEntry.template;
@@ -213,8 +228,10 @@ export function AcademicManagerGroupPanel({
     return allGroupSubjectItems.filter(item => item.teacher !== null);
   }, [allGroupSubjectItems]);
 
-  const primaryTemplate =
-    groupData?.modules?.[1]?.template || groupData?.modules?.[2]?.template || null;
+  const primaryTemplate = useMemo(() => {
+    const entries = Object.values(groupData?.modules || {}) as any[];
+    return entries.find(m => Boolean(m?.template))?.template || null;
+  }, [groupData]);
 
   // Materias del catálogo de esta carrera que aún no están en el grupo (o todas las del catálogo si la carrera aún no tiene materias propias)
   const unaddedCatalogSubjects = useMemo(() => {
@@ -248,7 +265,7 @@ export function AcademicManagerGroupPanel({
         horasSemana: meta?.horasSemana || '2',
         sesionesDia: meta?.sesionesDia || '1',
         asistenciaEmpleados: meta?.asistencia ?? true,
-        etapaModular: String(item.modulo) as '1' | '2',
+        etapaModular: String(item.modulo),
         scheduleDay: item.scheduleDay,
         startTime: item.startTime || '08:00',
         endTime: item.endTime || '09:30',
@@ -329,7 +346,7 @@ export function AcademicManagerGroupPanel({
         }
 
         // Si el usuario cambió la Etapa Modular (ej. de Módulo 1 a Módulo 2), asegurarnos que la materia esté en la plantilla de ese módulo
-        const targetModTemplate = groupData.modules[targetMod as 1 | 2]?.template;
+        const targetModTemplate = groupData.modules?.[targetMod]?.template;
         if (!targetModTemplate) {
           // Crear plantilla para ese módulo con esta materia
           await fetch('/api/templates', {
@@ -468,12 +485,14 @@ export function AcademicManagerGroupPanel({
     }
   };
 
-  // Botón 3 (Sync / Flechas circulares): Cambiar rápidamente entre Módulo 1 y Módulo 2
+  // Botón 3 (Sync / Flechas circulares): Avanzar al siguiente módulo disponible en el catálogo
   const handleToggleModuleStage = async (item: any) => {
-    const newMod = item.modulo === 1 ? 2 : 1;
+    const modVals = moduleOptions.map(m => m.value);
+    const curIdx = modVals.indexOf(Number(item.modulo));
+    const newMod = curIdx >= 0 ? modVals[(curIdx + 1) % modVals.length] : item.modulo === 1 ? 2 : 1;
     try {
       // Asegurar que exista plantilla en el módulo destino
-      const targetTpl = groupData.modules[newMod as 1 | 2]?.template;
+      const targetTpl = groupData.modules?.[newMod]?.template;
       if (!targetTpl) {
         await fetch('/api/templates', {
           method: 'POST',
@@ -701,12 +720,15 @@ export function AcademicManagerGroupPanel({
           <select
             value={targetModuleForNewSubject}
             onChange={e =>
-              setTargetModuleForNewSubject(Number(e.target.value) as 1 | 2)
+              setTargetModuleForNewSubject(Number(e.target.value))
             }
             className="border border-gray-300 rounded px-2.5 py-1 text-xs bg-white font-semibold"
           >
-            <option value={1}>Para Módulo 1</option>
-            <option value={2}>Para Módulo 2</option>
+            {moduleOptions.map(m => (
+              <option key={m.value} value={m.value}>
+                Para {m.label}
+              </option>
+            ))}
           </select>
           <select
             defaultValue=""
@@ -1412,7 +1434,7 @@ export function AcademicManagerGroupPanel({
                       <select
                         value={row.etapaModular}
                         onChange={e => {
-                          const val = e.target.value as '1' | '2';
+                          const val = e.target.value;
                           setAssignRows(prev =>
                             prev.map((item, i) =>
                               i === rIdx ? { ...item, etapaModular: val } : item
@@ -1421,8 +1443,11 @@ export function AcademicManagerGroupPanel({
                         }}
                         className="w-full border border-gray-300 rounded px-2 py-1 text-xs bg-white"
                       >
-                        <option value="1">Modulo 1</option>
-                        <option value="2">Modulo 2</option>
+                        {moduleOptions.map(m => (
+                          <option key={m.value} value={String(m.value)}>
+                            {m.label}
+                          </option>
+                        ))}
                       </select>
                     </td>
                   </tr>
@@ -1529,8 +1554,11 @@ export function AcademicManagerGroupPanel({
                     onChange={e => setModalModulo(Number(e.target.value))}
                     className="w-full border border-gray-300 rounded px-3 py-2 text-xs bg-white"
                   >
-                    <option value={1}>Modulo 1</option>
-                    <option value={2}>Modulo 2</option>
+                    {moduleOptions.map(m => (
+                      <option key={m.value} value={m.value}>
+                        {m.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>

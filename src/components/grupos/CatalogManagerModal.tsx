@@ -35,6 +35,7 @@ export function CatalogManagerModal({ isOpen, onClose, onSuccess }: CatalogManag
   const [activeTab, setActiveTab] = useState<CatalogTab>('carreras');
   const [selectedCarreraId, setSelectedCarreraId] = useState('');
   const [selectedCuatri, setSelectedCuatri] = useState('');
+  const [selectedYear, setSelectedYear] = useState('');
   const [newValue, setNewValue] = useState('');
   const [newSubjectCode, setNewSubjectCode] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -134,6 +135,11 @@ export function CatalogManagerModal({ isOpen, onClose, onSuccess }: CatalogManag
           }),
         });
       } else {
+        const sortedYears = [...academicYears]
+          .map((y: any) => y.value)
+          .filter(Boolean)
+          .sort((a: string, b: string) => b.localeCompare(a, 'es', { numeric: true }));
+        const defaultYear = selectedYear || sortedYears[0] || '2026-2027';
         res = await fetch('/api/groups', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -143,7 +149,7 @@ export function CatalogManagerModal({ isOpen, onClose, onSuccess }: CatalogManag
             cuatrimestre: Number(selectedCuatri),
             section: 'A',
             modality: 'SMART',
-            academicYear: academicYears.length > 0 ? academicYears[0].value : '2026-2027',
+            academicYear: defaultYear,
           }),
         });
       }
@@ -293,16 +299,17 @@ export function CatalogManagerModal({ isOpen, onClose, onSuccess }: CatalogManag
   }, [cuatrimestres]);
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Gestión de Catálogos" size="lg">
+    <Modal isOpen={isOpen} onClose={onClose} title="Gestión de Catálogos" size="xl">
       <div className="space-y-4">
-        <p className="text-sm text-gray-600">
-          Agrega o elimina elementos de los catálogos institucionales. Todos los cambios se reflejan
-          automáticamente en <strong>2. Grupos</strong>, <strong>3. Fusión</strong>,{' '}
-          <strong>4. Horarios</strong>, <strong>5. Contratos</strong> y <strong>7. Asistencia</strong>.
+        <p className="text-xs text-[#565b66]">
+          Agrega o elimina elementos de los catálogos institucionales. Los cambios se sincronizan
+          automáticamente en <strong>Grupos</strong>, <strong>Fusión</strong>,{' '}
+          <strong>Horarios</strong>, <strong>Contratos</strong>, <strong>Asistencia</strong> y la
+          barra superior de ciclo.
         </p>
 
         {/* Tabs */}
-        <div className="flex flex-wrap gap-1.5 border-b border-gray-200 pb-2.5">
+        <div className="flex flex-wrap gap-1.5 border-b border-[#e2e0da] pb-2.5">
           {TAB_CONFIG.map(tab => (
             <button
               key={tab.key}
@@ -312,16 +319,16 @@ export function CatalogManagerModal({ isOpen, onClose, onSuccess }: CatalogManag
                 setFeedback(null);
                 setSearchQuery('');
               }}
-              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors inline-flex items-center gap-1.5 cursor-pointer ${
+              className={`px-3 py-1.5 text-xs font-medium rounded-[4px] transition-colors inline-flex items-center gap-1.5 cursor-pointer tabular-nums ${
                 activeTab === tab.key
-                  ? 'bg-[#061266] text-white shadow-xs'
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  ? 'bg-[#061266] text-white'
+                  : 'bg-[#f6f5f2] text-[#474c57] border border-[#e2e0da] hover:bg-[#efede8]'
               }`}
             >
               <span>{tab.label}</span>
               <span
-                className={`text-[10px] px-1.5 py-0.2 rounded-full ${
-                  activeTab === tab.key ? 'bg-white/20 text-white' : 'bg-white text-gray-600'
+                className={`text-[10px] px-1.5 py-0.2 rounded-[3px] ${
+                  activeTab === tab.key ? 'bg-white/20 text-white' : 'bg-white text-[#565b66]'
                 }`}
               >
                 {tabCounts[tab.key]}
@@ -333,16 +340,16 @@ export function CatalogManagerModal({ isOpen, onClose, onSuccess }: CatalogManag
         {/* Feedback */}
         {feedback && (
           <div
-            className={`p-2.5 rounded-lg border text-xs font-medium flex items-center gap-2 ${
+            className={`p-2.5 rounded-[5px] border text-xs font-medium flex items-center gap-2 ${
               feedback.type === 'success'
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                : 'bg-red-50 border-red-200 text-red-800'
+                ? 'bg-[#f0fdf4] border-[#bbf7d0] text-[#166534]'
+                : 'bg-[#fef2f2] border-[#fecaca] text-[#991b1b]'
             }`}
           >
             {feedback.type === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-[#166534] flex-shrink-0" />
             ) : (
-              <AlertCircle className="w-4 h-4 text-red-600 flex-shrink-0" />
+              <AlertCircle className="w-4 h-4 text-[#b91c1c] flex-shrink-0" />
             )}
             <span>{feedback.message}</span>
           </div>
@@ -350,34 +357,49 @@ export function CatalogManagerModal({ isOpen, onClose, onSuccess }: CatalogManag
 
         {/* Filtros / Asociación para Materias y Grupos */}
         {(activeTab === 'materias' || activeTab === 'grupos') && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-gray-50 p-3 rounded-lg border border-gray-200">
+          <div
+            className={`grid grid-cols-1 ${
+              activeTab === 'grupos' ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
+            } gap-2.5 bg-[#f8f7f4] p-3 rounded-[5px] border border-[#e2e0da]`}
+          >
             <Select
-              label={activeTab === 'materias' ? 'Carrera (requerida para agregar)' : 'Carrera (requerida para agregar)'}
+              label="Carrera (requerida para agregar)"
               value={selectedCarreraId}
               onChange={e => setSelectedCarreraId(e.target.value)}
               options={[
-                { value: '', label: 'Todas las Carreras' },
+                { value: '', label: 'Todas las carreras' },
                 ...careers.map((c: any) => ({ value: c.id, label: c.name })),
               ]}
             />
             <Select
-              label={activeTab === 'grupos' ? 'Cuatrimestre (requerido para agregar)' : 'Cuatrimestre / Grado'}
+              label={activeTab === 'grupos' ? 'Cuatrimestre (requerido)' : 'Cuatrimestre / Grado'}
               value={selectedCuatri}
               onChange={e => setSelectedCuatri(e.target.value)}
               options={[{ value: '', label: 'Todos los cuatrimestres' }, ...cuatriOptions]}
             />
+            {activeTab === 'grupos' && (
+              <Select
+                label="Ciclo escolar"
+                value={selectedYear}
+                onChange={e => setSelectedYear(e.target.value)}
+                options={[
+                  { value: '', label: 'Ciclo más reciente' },
+                  ...academicYears.map((y: any) => ({ value: y.value, label: y.value })),
+                ]}
+              />
+            )}
           </div>
         )}
 
         {/* Buscador interno */}
         <div className="relative">
-          <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#8b909a] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
             placeholder={`Buscar en ${activeConfig.label.toLowerCase()}...`}
-            className="w-full pl-9 pr-3 py-2 text-xs border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full pl-9 pr-3 py-2 text-xs border border-[#cfccc4] rounded-[5px] bg-white focus:outline-none focus:border-[#061266]"
           />
         </div>
 
@@ -386,17 +408,17 @@ export function CatalogManagerModal({ isOpen, onClose, onSuccess }: CatalogManag
           {items.map(item => (
             <div
               key={item.id}
-              className="flex items-center justify-between gap-2 px-3 py-2 bg-gray-50 hover:bg-blue-50/40 border border-gray-200 rounded-lg text-sm transition-colors"
+              className="flex items-center justify-between gap-2 px-3 py-2 bg-[#faf9f6] hover:bg-[#f4f3ef] border border-[#e2e0da] rounded-[5px] text-sm transition-colors"
             >
               <div className="min-w-0 flex-1">
-                <p className="font-medium text-gray-900 truncate">{item.display}</p>
-                {item.meta && <p className="text-[11px] text-gray-500 truncate">{item.meta}</p>}
+                <p className="font-medium text-[#1a1d24] truncate text-[13px]">{item.display}</p>
+                {item.meta && <p className="text-[11px] text-[#6b7280] truncate">{item.meta}</p>}
               </div>
               <button
                 type="button"
                 onClick={() => handleRemove(item.id, item.display)}
                 disabled={deletingId === item.id}
-                className="text-red-500 hover:text-red-700 hover:bg-red-50 p-1.5 rounded-md transition-colors cursor-pointer disabled:opacity-40"
+                className="text-[#b91c1c] hover:bg-[#fef2f2] p-1.5 rounded-[4px] transition-colors cursor-pointer disabled:opacity-40"
                 title="Eliminar"
               >
                 {deletingId === item.id ? (
@@ -408,14 +430,14 @@ export function CatalogManagerModal({ isOpen, onClose, onSuccess }: CatalogManag
             </div>
           ))}
           {items.length === 0 && (
-            <p className="text-gray-500 text-center py-6 text-xs bg-gray-50 rounded-lg border border-dashed border-gray-200">
+            <p className="text-[#6b7280] text-center py-6 text-xs bg-[#faf9f6] rounded-[5px] border border-dashed border-[#dcd9d0]">
               No hay elementos registrados para esta selección.
             </p>
           )}
         </div>
 
         {/* Formulario Agregar Nuevo */}
-        <div className="pt-3 border-t border-gray-200 space-y-2">
+        <div className="pt-3 border-t border-[#e2e0da] space-y-2">
           <div className="flex flex-wrap sm:flex-nowrap gap-2">
             <Input
               placeholder={activeConfig.placeholder}
@@ -436,7 +458,6 @@ export function CatalogManagerModal({ isOpen, onClose, onSuccess }: CatalogManag
             <Button
               onClick={handleAdd}
               disabled={isSaving || !newValue.trim()}
-              className="bg-[#061266] hover:bg-blue-900 text-white font-semibold inline-flex items-center gap-1.5"
             >
               {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
               Agregar

@@ -54,6 +54,7 @@ function HorariosContent() {
   const [groups, setGroups] = useState<any[]>([]);
   const [classrooms, setClassrooms] = useState<any[]>([]);
   const [careers, setCareers] = useState<any[]>([]);
+  const [bimestres, setBimestres] = useState<any[]>([]);
   const [activeAcademicYear, setActiveAcademicYear] = useState<string>('2026-2027');
   const [loadingTeachers, setLoadingTeachers] = useState(true);
   const [assignments, setAssignments] = useState<any[]>([]);
@@ -99,8 +100,9 @@ function HorariosContent() {
       fetch(`/api/classrooms?t=${ts}`, opts).then(res => res.json()),
       fetch(`/api/careers?t=${ts}`, opts).then(res => res.json()),
       fetch(`/api/academic-years?t=${ts}`, opts).then(res => res.json()),
+      fetch(`/api/bimestres?t=${ts}`, opts).then(res => res.json()),
     ])
-    .then(([assignmentsRes, availabilityRes, subjectsData, templatesRes, groupsData, teachersRes, classroomsData, careersData, yearsData]) => {
+    .then(([assignmentsRes, availabilityRes, subjectsData, templatesRes, groupsData, teachersRes, classroomsData, careersData, yearsData, bimestresData]) => {
       if (Array.isArray(subjectsData)) setSubjects(subjectsData);
       if (templatesRes && !templatesRes.error) setDbTemplates(templatesRes.data || templatesRes || []);
       if (Array.isArray(groupsData)) setGroups(groupsData);
@@ -117,8 +119,12 @@ function HorariosContent() {
         setClassrooms(sortedRooms);
       }
       if (Array.isArray(careersData)) setCareers(careersData);
+      if (Array.isArray(bimestresData)) setBimestres(bimestresData);
       if (Array.isArray(yearsData) && yearsData.length > 0) {
-        const active = yearsData.find((y: any) => y.isActive) || yearsData[0];
+        const sortedYears = [...yearsData].sort((a: any, b: any) =>
+          String(b?.value || '').localeCompare(String(a?.value || ''), 'es', { numeric: true })
+        );
+        const active = sortedYears.find((y: any) => y.isActive) || sortedYears[0];
         if (active?.value) setActiveAcademicYear(active.value);
       }
       
@@ -787,6 +793,7 @@ function HorariosContent() {
             teacherAvailability={teacherAvailability}
             classrooms={classrooms}
             careers={careers}
+            bimestres={bimestres}
             academicYear={activeAcademicYear}
             onAssign={handleMatrixAssign}
             onUnassign={handleMatrixUnassign}

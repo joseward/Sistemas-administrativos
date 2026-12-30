@@ -24,6 +24,7 @@ interface QuickAddGroupModalProps {
   subjects: any[];
   classrooms: any[];
   cuatrimestres?: any[];
+  bimestres?: any[];
   existingGroups: any[];
   onSuccess: (createdGroupId: string) => void;
 }
@@ -38,6 +39,7 @@ export function QuickAddGroupModal({
   subjects,
   classrooms,
   cuatrimestres = [],
+  bimestres = [],
   existingGroups,
   onSuccess,
 }: QuickAddGroupModalProps) {
@@ -298,8 +300,20 @@ export function QuickAddGroupModal({
                 onChange={e => setModulo(Number(e.target.value))}
                 className="w-full border border-gray-300 rounded px-3 py-2 text-xs text-gray-800 bg-white focus:border-[#007bff] focus:outline-none"
               >
-                <option value={1}>Módulo 1</option>
-                <option value={2}>Módulo 2</option>
+                {(bimestres.length > 0
+                  ? bimestres.map((b: any) => ({
+                      value: Number(b.value),
+                      label: b.label || `Módulo ${b.value}`,
+                    }))
+                  : [
+                      { value: 1, label: 'Módulo 1' },
+                      { value: 2, label: 'Módulo 2' },
+                    ]
+                ).map(opt => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
